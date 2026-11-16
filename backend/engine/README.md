@@ -21,6 +21,36 @@
 - 원본 행을 출력하는 코드를 쓰지 않습니다.
 - 결측을 0으로 바꾸지 않습니다.
 
+## 쓰는 법 (B·web용)
+
+부르는 함수는 `diagnose()` 하나입니다. 돌려받는 `ComparisonResult`의 `to_dict()`가 docs/02 §2 모양입니다.
+
+```python
+from backend.engine.pipeline import diagnose
+from backend.engine.errors import EngineError
+
+try:
+    result = diagnose(owner_csv_path, area_csv_path, "샘플동", "S00000", "card", is_sample=True)
+    data = result.to_dict()          # 화면·agent로 넘길 값
+except EngineError as e:
+    e.code, e.line                   # 오류 코드와 줄 번호 (사용자 문구는 C가 코드별로)
+```
+
+- `owner_amount_kind`: `"card"`(카드 매출) → `comparable`, `"total"`(총매출) → `reference_only`. 값 이름은 B와 합의 필요.
+- `is_sample=True`면 `limits`에 "샘플 기능 검증"이 붙습니다.
+- 지금 지역 파일은 월 합계 형식(`backend/data/sample_area_series.csv`)만 받습니다. 허브 매쉬업 원본 연결은 아직입니다.
+- 반출 검사(`export_check.py`)는 뼈대만 있습니다. 10 미만·역산 검사는 BE-004 결정 후 추가합니다.
+
+## 테스트
+
+레포 루트에서 실행합니다. 표준 라이브러리 `unittest`라 설치가 필요 없습니다.
+
+```
+python -m unittest discover -s backend/tests -t .
+```
+
+기대값은 [../tests/기대값_BE-003.md](../tests/기대값_BE-003.md)의 손 계산입니다.
+
 ## 할 일
 
 1. 정제 데이터로 비교 한 건(정상)과 보류 한 건(4월 누락)을 끝까지 돌린다. (11/16)
