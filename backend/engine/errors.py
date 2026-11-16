@@ -11,6 +11,7 @@ EMPTY_FILE = "EMPTY_FILE"  # 데이터 행이 없음
 BAD_YM = "BAD_YM"  # 연월 형식이 틀림
 BAD_AMOUNT = "BAD_AMOUNT"  # 금액이 숫자가 아님
 DUPLICATE_MONTH = "DUPLICATE_MONTH"  # 같은 달이 두 번 나옴
+MASHUP_SUBTOTAL_FOUND = "MASHUP_SUBTOTAL_FOUND"  # 매쉬업 분류 열에 '전체'류 값이 있음(중복 합산 위험)
 
 
 class EngineError(Exception):

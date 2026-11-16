@@ -23,10 +23,11 @@ def _decode(raw):
     raise EngineError(ENCODING_UNKNOWN)
 
 
-def read_csv_rows(path, required_columns):
-    """CSV를 읽어 (줄 번호, {열 이름: 문자열}) 목록을 돌려준다.
+def iter_csv_rows(path, required_columns):
+    """CSV를 한 줄씩 (줄 번호, {열 이름: 문자열})로 돌려준다. 큰 파일(허브 매쉬업)용.
 
     줄 번호는 헤더를 1번 줄로 센 파일 기준 번호다(오류 안내용).
+    데이터 행이 하나도 없어도 오류를 내지 않는다(빈 파일 검사는 read_csv_rows).
     """
     with open(path, "rb") as f:
         text = _decode(f.read())
@@ -38,13 +39,16 @@ def read_csv_rows(path, required_columns):
         raise EngineError(HEADER_MISMATCH, line=1)
     reader.fieldnames = header
 
-    rows = []
     for row in reader:
         # 완전히 빈 줄은 건너뛴다(엑셀 저장 시 끝에 생기는 빈 줄).
         if all((value or "").strip() == "" for value in row.values()):
             continue
-        rows.append((reader.line_num, row))
+        yield reader.line_num, row
 
+
+def read_csv_rows(path, required_columns):
+    """CSV 전체를 (줄 번호, {열 이름: 문자열}) 목록으로 돌려준다. 작은 파일(사장님 CSV)용."""
+    rows = list(iter_csv_rows(path, required_columns))
     if not rows:
         raise EngineError(EMPTY_FILE)
     return rows
