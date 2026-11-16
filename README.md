@@ -70,7 +70,12 @@ jeju-store-checkup/
 | `backend/tests/` | 기대값·보류·전송 경계·삭제 테스트 | A·B |
 | `docs/` | 지침, 역할, 공통 계약, 데이터 명세, 비교 규칙 | C (내용은 각 담당) |
 
-기술 스택은 아직 정하지 않았습니다. 팀 협의 후 정합니다.
+## 기술 스택 (11/16 확정)
+
+Python + Django(템플릿·admin) + whitenoise + waitress + Bootstrap + 순수 JavaScript + pandas + pydantic + matplotlib + SQLite + 외부 LLM 하나(Gemini / Claude / ChatGPT 중 결정 예정). 설치는 미리 만든 Python 폴더 + `install.bat` / `run.bat` 방식입니다. 상세와 이유는 [docs/00 16절](docs/00_프로젝트_지침.md), 패키지 목록은 [docs/08](docs/08_패키지_외부주소_관리.md)을 봅니다.
+
+- `backend/`는 Django를 import하지 않는 순수 Python입니다. Django는 화면·저장·운영자 기능만 맡습니다.
+- 서버는 하나만 띄웁니다. CSS·JS는 CDN이 아니라 `static/` 파일로 넣습니다.
 
 ## 작업 규칙 요약
 

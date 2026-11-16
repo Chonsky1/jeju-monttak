@@ -1,6 +1,6 @@
 # frontend/ — 화면 (담당: C)
 
-이용자가 보는 화면입니다. 기술 스택은 팀 협의 후 정합니다.
+이용자가 보는 화면입니다. Django 템플릿 + Bootstrap + 순수 JavaScript(fetch)로 만들고, waitress로 실행합니다. Django 프로젝트를 이 폴더에 두는 것을 제안합니다(팀 확인 필요, SH-009). 상세는 docs/00 16절.
 
 ## 화면 영역
 
