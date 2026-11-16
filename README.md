@@ -52,17 +52,20 @@
 
 ```
 jeju-store-checkup/
-├─ backend/    데이터·계산·Agent (A·B)
+├─ backend/    서버·데이터·계산·Agent
+│  ├─ web/     Django 프로젝트 (settings·urls·views·models·admin)
 │  ├─ engine/  agent/  cards/  data/  tests/
 │  └─ 반영사항_백엔드.md
 ├─ frontend/   화면·보고서·설치 (C)
+│  ├─ templates/  static/
 │  └─ 반영사항_프론트엔드.md
 └─ docs/       공용 문서
 ```
 
 | 폴더 | 내용 | 담당 |
 |---|---|---|
-| `frontend/` | 화면: 업로드 → 질문 → 결과, 한 장 보고서, 오류 안내 | C |
+| `frontend/` | 화면(`templates/`·`static/`): 업로드 → 질문 → 결과, 한 장 보고서(canvas png), 오류 안내 | C |
+| `backend/web/` | Django 서버: 주소 연결, 요청 처리, 저장, 운영자 admin | 팀 확인 필요 (SH-009) |
 | `backend/agent/` | Agent 흐름, 프롬프트, 도구, 외부 AI 전송 경계 | B |
 | `backend/engine/` | 집계, 비교, 보류 판정, 반출 검사 | A |
 | `backend/cards/` | 공개 데이터 동네 카드 | B |
@@ -72,10 +75,11 @@ jeju-store-checkup/
 
 ## 기술 스택 (11/16 확정)
 
-Python + Django(템플릿·admin) + whitenoise + waitress + Bootstrap + 순수 JavaScript + pandas + pydantic + matplotlib + SQLite + 외부 LLM 하나(Gemini / Claude / ChatGPT 중 결정 예정). 설치는 미리 만든 Python 폴더 + `install.bat` / `run.bat` 방식입니다. 상세와 이유는 [docs/00 16절](docs/00_프로젝트_지침.md), 패키지 목록은 [docs/08](docs/08_패키지_외부주소_관리.md)을 봅니다.
+**확장 모듈 없는 구성**: Python(공식 배포판) + Django(템플릿·admin) + whitenoise + waitress + Bootstrap + 순수 JavaScript(canvas 보고서) + 표준 라이브러리(csv·dataclasses·sqlite3·urllib) + 외부 LLM 하나(Gemini 우선 테스트). 설치는 미리 만든 Python 폴더 + `install.bat` / `run.bat` 방식입니다. 상세와 이유는 [docs/00 16절](docs/00_프로젝트_지침.md), 패키지 목록은 [docs/08](docs/08_패키지_외부주소_관리.md)을 봅니다.
 
-- `backend/`는 Django를 import하지 않는 순수 Python입니다. Django는 화면·저장·운영자 기능만 맡습니다.
-- 서버는 하나만 띄웁니다. CSS·JS는 CDN이 아니라 `static/` 파일로 넣습니다.
+- 센터 PC는 서명 없는 Python 확장 모듈(`.pyd`·`.dll`) 실행을 제한합니다. 그래서 pandas·matplotlib·pydantic 같은 패키지를 쓰지 않고, 실행용 패키지는 순수 Python만 씁니다.
+- Django는 `backend/web/`에만 있고, `backend/engine/`·`agent/`·`cards/`는 Django를 import하지 않는 순수 Python입니다.
+- 서버는 하나만 띄웁니다. CSS·JS는 CDN이 아니라 `frontend/static/` 파일로 넣습니다.
 
 ## 작업 규칙 요약
 

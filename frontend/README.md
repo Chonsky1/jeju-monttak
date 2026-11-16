@@ -1,6 +1,10 @@
 # frontend/ — 화면 (담당: C)
 
-이용자가 보는 화면입니다. Django 템플릿 + Bootstrap + 순수 JavaScript(fetch)로 만들고, waitress로 실행합니다. Django 프로젝트를 이 폴더에 두는 것을 제안합니다(팀 확인 필요, SH-009). 상세는 docs/00 16절.
+이용자가 보는 화면입니다. Django 템플릿(`templates/`) + Bootstrap + 순수 JavaScript(`static/`)로 만듭니다. Django 프로젝트(서버)는 `backend/web/`에 있고, settings가 이 폴더의 `templates/`·`static/`을 읽습니다. 한 장 보고서 png는 브라우저 canvas로 그립니다. 상세는 docs/00 16절.
+
+- Bootstrap·JS·글꼴은 CDN이 아니라 `static/`에 파일로 넣습니다.
+- fetch로 POST할 때 CSRF 토큰을 넣습니다.
+- canvas에는 서버가 반출 검사를 통과시킨 값만 그립니다. 글꼴은 Windows 기본 맑은 고딕을 씁니다.
 
 ## 화면 영역
 
