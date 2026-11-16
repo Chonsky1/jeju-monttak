@@ -1,0 +1,18 @@
+# 실제 GitHub 아이디로 바꿀 것: @TEAM-A, @TEAM-B, @TEAM-C 는 자리표시자입니다.
+# 백엔드 = A(데이터)·B(AI), 프론트엔드 = C(배포·문서 포함)
+
+/backend/                @TEAM-A @TEAM-B
+/backend/engine/         @TEAM-A
+/backend/data/           @TEAM-A
+/backend/agent/          @TEAM-B
+/backend/cards/          @TEAM-B
+/backend/tests/          @TEAM-A @TEAM-B
+/frontend/               @TEAM-C
+/docs/                   @TEAM-C
+
+# 루트 문서와 GitHub 설정
+/README.md          @TEAM-C
+/CONTRIBUTING.md    @TEAM-C
+/.github/           @TEAM-C
+/.gitignore         @TEAM-C
+/.env.example       @TEAM-B
