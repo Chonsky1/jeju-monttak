@@ -8,7 +8,7 @@ Claude Code, Codex, Cursor, ChatGPT 등 어떤 AI 도구든 작업을 시작하�
 마감 2026-11-20(금) 10:00, 이후 수정 불가. 팀 내부 기능 동결 11/19(목) 정오.
 
 ## 2. 먼저 읽을 문서 (순서대로)
-0. **반영사항 파일(마감까지 매 작업마다):** 백엔드(`backend/engine/`, `backend/data/`, `backend/agent/`, `backend/cards/`, `backend/tests/`) 작업이면 `backend/반영사항_백엔드.md`, 프론트엔드(`frontend/`, `docs/`, 설치·ZIP) 작업이면 `frontend/반영사항_프론트엔드.md`를 가장 먼저 읽는다. 그 파일의 "지금 지켜야 할 결정"을 따르고, 작업이 끝나면 같은 PR에서 그 파일의 "반영 대기/완료"를 갱신한다. 양쪽에 걸리면 두 파일 모두 같은 `SH-` ID로 고친다.
+0. **반영사항 파일(마감까지 매 작업마다):** 백엔드(`backend/web/`, `backend/engine/`, `backend/data/`, `backend/agent/`, `backend/cards/`, `backend/tests/`) 작업이면 `backend/반영사항_백엔드.md`, 프론트엔드(`frontend/`, `docs/`, 설치·ZIP) 작업이면 `frontend/반영사항_프론트엔드.md`를 가장 먼저 읽는다. 그 파일의 "지금 지켜야 할 결정"을 따르고, 작업이 끝나면 같은 PR에서 그 파일의 "반영 대기/완료"를 갱신한다. 양쪽에 걸리면 두 파일 모두 같은 `SH-` ID로 고친다.
 1. `docs/00_프로젝트_지침.md` — 목표, 범위, 반드시 지킬 조건 (출처 태그: 대회 공지 / 운영진 답변 / 팀 결정)
 2. `docs/01_역할과_업무분담.md` — 누가 무엇을 언제까지
 3. `docs/02_공통_계약.md` — 역할 사이에 주고받는 데이터 형식. 바꾸려면 팀 합의
@@ -18,7 +18,12 @@ Claude Code, Codex, Cursor, ChatGPT 등 어떤 AI 도구든 작업을 시작하�
 7. 필요할 때: `docs/06_경쟁작.md`, `docs/07_배경_조사.md`
 
 ## 3. 절대 하지 말 것
-- **기술 스택을 정하지 않는다.** 아직 팀 협의 전이다(Python이 유력하지만 미확정). 언어·프레임워크·패키지를 고르거나 그 전제의 파일(의존성 목록, 실행 스크립트, 설정 파일)을 만들지 말고, 필요하면 사람에게 먼저 묻는다.
+- **확정 스택(`docs/00` 16절) 밖의 프레임워크·라이브러리를 고르지 않는다.** FastAPI, Vue·React 같은 JS 프레임워크, HTMX, Streamlit, 로컬 LLM 런타임을 넣지 않는다. 새 패키지가 필요하면 사람에게 먼저 묻는다.
+- **확장 모듈(`.pyd`·`.dll`)이 든 패키지를 넣지 않는다.** pandas, numpy, matplotlib, pydantic, Pillow, requests 대신 표준 라이브러리(`csv`, `dataclasses`, `sqlite3`, `urllib.request`, `decimal`, `statistics`)를 쓴다. 센터 PC는 서명 없는 확장 모듈 실행을 제한한다.
+- `backend/engine/`, `backend/agent/`, `backend/cards/`에서 Django를 import하지 않는다. Django를 import하는 곳은 `backend/web/`뿐이다.
+- Django 모델·마이그레이션은 `backend/web/` 담당자 한 명만 만든다(SH-009). 다른 사람은 PR 설명에 요청만 적는다.
+- CSS·JS·폰트·아이콘을 CDN이나 외부 URL로 불러오지 않는다. 파일을 `static/`에 넣는다.
+- `DEBUG=True`로 실행하는 설정을 센터·심사용 실행 경로에 넣지 않는다.
 - **센터 데이터에서 나온 값(원본·조회 결과·집계)을 외부 AI로 보내는 코드를 만들지 않는다.** 마스킹해도 안 된다. 외부 AI 요청은 지역·업종·고민 유형 같은 허용 항목으로 다시 구성하고, 질문 문장·파일명·오류 메시지·이전 대화 기록에도 값이 섞이지 않게 한다.
 - 원본 행을 출력하는 코드(`head()` 류, 원본 행 print·로그)를 넣지 않는다. 이런 코드가 있으면 반출이 거절된다.
 - 다음 파일을 레포에 넣거나 외부 AI에 붙여 넣지 않는다: 대회 제공 데이터목록 xlsx, 대회 제공 예시데이터 xlsx, 센터 실제 데이터, API 키·`.env`.
@@ -32,7 +37,12 @@ Claude Code, Codex, Cursor, ChatGPT 등 어떤 AI 도구든 작업을 시작하�
 - 외부 AI가 꺼져 있거나 막혀도 규칙 기반 대체 경로로 끝까지 동작하게 한다(센터는 외부 통신이 막힐 수 있다).
 - 결과를 저장하는 기능에는 삭제 ON/OFF를 둔다(OFF는 운영자만).
 - 샘플 데이터로 하는 시연에는 "샘플 기능 검증" 표시를 붙인다.
-- 패키지나 외부 주소를 추가하면 `docs/08_패키지_외부주소_관리.md`의 5곳을 같은 PR에서 함께 고친다.
+- 패키지나 외부 주소를 추가하면 `docs/08_패키지_외부주소_관리.md`의 5곳을 같은 PR에서 함께 고친다. 버전은 고정하고, 실행용과 개발용을 나눈다.
+- 확정 스택을 따른다: Python(공식 배포판) + Django(템플릿·admin, `backend/web/`) + whitenoise + waitress + Bootstrap + 순수 JS(fetch, canvas 보고서) + 표준 라이브러리 + SQLite. 템플릿은 `frontend/templates/`, 정적 파일은 `frontend/static/`. 상세는 `docs/00` 16절.
+- 외부 LLM 호출은 `backend/agent/`의 `ask_llm()` 한 곳에서만 `urllib.request`로 하고, 짧은 타임아웃 뒤 실패하면 규칙 기반 경로로 넘어간다. 외부 AI 스위치는 기본 켜짐, 운영자가 끌 수 있다.
+- 보고서 png는 브라우저 canvas로 그린다. 서버는 반출 검사를 통과한 값만 화면에 넘긴다.
+- Django의 POST 요청(fetch 포함)에는 CSRF 토큰을 넣는다.
+- 작업 데이터는 실행 ID별 임시 폴더에 두고, 삭제 대상(업로드 원본·임시 폴더·세션·media·결과 png·캐시)이 실제로 지워지는지 테스트한다.
 - 사실과 추측을 구분해서 쓴다. 확인되지 않은 대회 규칙을 지어내지 않고 "팀 확인 필요"라고 남긴다.
 - 문서·주석·커밋 메시지는 한국어. 커밋은 `[BE][A] 요약`·`[FE][C] 요약`처럼 영역+역할 접두어, 브랜치는 `be/`·`fe/`·`docs/`로 시작. 한 PR은 되도록 한 영역만 바꾸고, backend↔frontend는 docs/02 공통 계약 형식으로만 주고받는다.
 
@@ -41,12 +51,15 @@ Claude Code, Codex, Cursor, ChatGPT 등 어떤 AI 도구든 작업을 시작하�
 |---|---|---|
 | A | 백엔드(데이터) 엔지니어 | `backend/engine/`, `backend/data/`, `backend/tests/`(공동) |
 | B | AI 엔지니어 | `backend/agent/`, `backend/cards/`, `backend/tests/`(공동) |
-| C | 프론트엔드 엔지니어(배포·문서 포함) | `frontend/`, `docs/` |
+| C | 프론트엔드 엔지니어(배포·문서 포함) | `frontend/`(templates·static), `docs/` |
+| 팀 확인 필요 (SH-009) | Django 서버 | `backend/web/` (settings·urls·views·models·admin) |
 
 다른 역할의 폴더를 고쳐야 하면 PR 설명에 이유를 쓰고 그 담당자를 리뷰어로 지정한다.
 
 ## 6. 아직 정하지 않은 것 (AI가 임의로 정하지 말 것)
-- 기술 스택 전체, 외부 AI 종류, 원클릭 설치 방식
+- 외부 AI 종류 확정(Gemini 우선 테스트 중, BE-008), 타임아웃 값(BE-011)
+- Python 정확한 버전, 각 패키지 버전 (의존성 목록을 만들 때 고정)
+- `backend/web/` 담당자, 즉 Django 모델·마이그레이션 담당자 (SH-009)
 - 라이선스와 대회 후 레포 공개 여부
 - '10 미만'을 적용할 대상(건수·금액·이용자 수), 재실행 범위
 - 각 문서의 "팀 확인 필요" 항목
