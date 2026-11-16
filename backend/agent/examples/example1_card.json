@@ -1,0 +1,67 @@
+{
+  "_about": "예시 1 — 같은 고민, 카드 매출 자료가 있는 사장님. BE-006 초안(11/16, 담당 B). 샘플 데이터(A의 BE-003 파일)로 따라가는 시나리오다. 판정은 develop(b3ee5c3)의 diagnose()로 실제 실행해 확인했다.",
+  "label": "샘플 기능 검증",
+  "concern": "요즘 매출이 떨어졌어요",
+  "concern_type": "sales_drop",
+  "dialog": [
+    {"question_id": "q_area", "answer": "샘플동"},
+    {"question_id": "q_biz", "answer": "S00000 (샘플업종)", "note": "사용자가 업종명을 확인함"},
+    {"question_id": "q_purpose", "answer": "area_vs_me"},
+    {"question_id": "q_amount_kind", "answer": "card"},
+    {"question_id": "q_changes", "answer": "none"}
+  ],
+  "slots": {
+    "area": "샘플동",
+    "biz_cd": "S00000",
+    "purpose": "area_vs_me",
+    "owner_amount_kind": "card",
+    "changes": "none"
+  },
+  "external_ai_request": {
+    "_note": "외부 AI로 나가는 것은 이 상자뿐이다(AllowedRequest). 매출 숫자·파일명·센터 값은 없다",
+    "task": "plan",
+    "concern_type": "sales_drop",
+    "area": "샘플동",
+    "biz_cd": "S00000",
+    "purpose": "area_vs_me",
+    "owner_amount_kind": "card",
+    "changes": "none",
+    "missing_slots": []
+  },
+  "plan": {
+    "plan_id": "area_vs_me.card",
+    "made_by": "rule",
+    "why": "카드 매출 자료가 있어 동네 카드 이용액과 같은 기준으로 비교할 수 있음",
+    "steps_ref": "fallback/plans.json plans.area_vs_me.card"
+  },
+  "run": {
+    "owner_file": "backend/data/sample_owner_normal.csv",
+    "area_file": "backend/data/sample_area_series.csv",
+    "check_answers": "보류 사유 없음",
+    "diagnose_status_expected": "comparable",
+    "branch_taken": ["make_report", "offer_card"],
+    "offer_card_note": "비교 상대가 샘플 데이터라 카드 저장은 시연용으로만. 실제는 공개 데이터(hub_mashup)일 때만(R7)"
+  },
+  "rerun_variant": {
+    "_about": "시연 장면 ① — 같은 답, 4월이 빠진 파일을 올린 경우",
+    "owner_file": "backend/data/sample_owner_missing_apr.csv",
+    "diagnose_status_expected": "hold",
+    "hold_code_expected": "INSUFFICIENT_COMMON_MONTHS",
+    "branch_taken": ["explain_hold"],
+    "rerun_action": "reupload (fallback/questions.json rerun)",
+    "after_fix": "4월 행을 채운 파일(= sample_owner_normal.csv와 같은 내용)을 다시 올리면 comparable",
+    "rerun_scope": "어디부터 다시 돌릴지는 SH-003 결정 전. 이 예시에서는 diagnose부터 다시 실행한다고 가정"
+  },
+  "trace_sample": [
+    {"step": "clarify", "question_id": "q_area", "made_by": "rule"},
+    {"step": "clarify", "question_id": "q_biz", "made_by": "rule"},
+    {"step": "clarify", "question_id": "q_purpose", "made_by": "rule"},
+    {"step": "clarify", "question_id": "q_amount_kind", "made_by": "rule"},
+    {"step": "clarify", "question_id": "q_changes", "made_by": "rule"},
+    {"step": "plan", "plan_id": "area_vs_me.card", "made_by": "rule", "validated": true},
+    {"step": "tool", "tool": "check_answers", "agent_hold_reasons": 0},
+    {"step": "tool", "tool": "diagnose", "status": "comparable"},
+    {"step": "tool", "tool": "make_report"},
+    {"step": "tool", "tool": "offer_card", "skipped_reason": "sample_source"}
+  ]
+}

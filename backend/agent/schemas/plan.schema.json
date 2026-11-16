@@ -1,0 +1,54 @@
+{
+  "$comment": "분석 계획 형식. BE-006 초안(11/16, 담당 B). LLM 응답과 규칙 기반 계획이 모두 이 모양을 따른다. 도구 이름은 fallback/tools.json과 같아야 한다. 이 스키마를 통과해도 plan.py의 순서 규칙(fallback/plans.json의 rules)을 한 번 더 지나야 실행한다.",
+  "title": "AnalysisPlan",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["plan_id", "purpose", "owner_amount_kind", "steps", "why", "made_by"],
+  "properties": {
+    "plan_id": {
+      "type": "string",
+      "enum": ["area_vs_me.card", "area_vs_me.total", "area_vs_me.none", "trend_only"],
+      "description": "fallback/plans.json에 있는 계획 이름"
+    },
+    "purpose": {"type": "string", "enum": ["area_vs_me", "trend_only"]},
+    "owner_amount_kind": {"type": "string", "enum": ["card", "total", "none"]},
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["tool"],
+        "properties": {
+          "tool": {
+            "type": "string",
+            "enum": ["check_answers", "diagnose", "area_trend", "explain_hold", "make_report", "make_trend_report", "offer_card"]
+          },
+          "args": {
+            "type": "object",
+            "description": "값은 '$슬롯이름' 자리표시자 또는 정해진 상수만 쓴다. 실제 매출·파일명·센터 값은 쓰지 않는다",
+            "additionalProperties": {"type": "string", "pattern": "^(\\$[a-z_]+|card|total|true|false)$"}
+          },
+          "on": {
+            "type": "object",
+            "description": "diagnose 결과 status별로 이어서 부를 도구. 어느 갈래로 갈지는 코드가 고른다",
+            "additionalProperties": false,
+            "properties": {
+              "comparable": {"type": "array", "maxItems": 3, "items": {"type": "string", "enum": ["make_report", "offer_card"]}},
+              "reference_only": {"type": "array", "maxItems": 3, "items": {"type": "string", "enum": ["make_report", "offer_card"]}},
+              "hold": {"type": "array", "maxItems": 2, "items": {"type": "string", "enum": ["explain_hold"]}}
+            }
+          }
+        }
+      }
+    },
+    "why": {
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "^[^0-9]*$",
+      "description": "이 계획을 고른 이유 한 문장. 숫자를 쓰지 않는다. 실행 기록에 남는다"
+    },
+    "made_by": {"type": "string", "enum": ["llm", "rule"]}
+  }
+}
