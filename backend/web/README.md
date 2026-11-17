@@ -29,8 +29,24 @@
 | `urls.py` | 주소 목록 |
 | `views.py` | 요청 처리. 엔진과 Django를 잇는 유일한 곳 |
 | `cleanup.py` | 작업 데이터 삭제 |
+| `models.py` | 운영자 설정 `AppSetting`(한 줄): `delete_enabled`(결과 삭제), `external_ai_enabled`(외부 AI). 기본 둘 다 켜짐 |
+| `admin.py` | 관리자 화면 `/admin/`. 운영자 로그인 후 스위치만 바꿀 수 있음(추가·삭제 막음) |
 | `management/commands/clear_work.py` | 서버 켜기 전 청소 명령 |
 | `wsgi.py` | waitress 입구 |
+
+## 운영자 설정 읽는 법 (B·views용)
+
+`agent/`·`cards/`는 Django를 import하지 않으므로 설정을 직접 읽지 않습니다. views가 읽어서 인자로 넘깁니다.
+
+```python
+from backend.web.models import AppSetting
+
+s = AppSetting.load()
+s.external_ai_enabled   # False면 ask_llm()을 부르지 않고 규칙 기반으로
+s.delete_enabled        # False면 동네 카드 등 저장 결과를 지우지 않음(운영자만 끔)
+```
+
+- 업로드 파일·실행 폴더·세션 삭제(`/api/end`, `clear_work`)는 `delete_enabled`와 상관없이 항상 합니다(D11).
 
 ## 주소 (화면 JS용)
 
@@ -41,6 +57,7 @@ POST는 모두 `X-CSRFToken` 헤더가 필요합니다. 값은 첫 화면(`/`)�
 | `/` | GET | | 첫 화면 + `csrftoken` 쿠키 |
 | `/api/diagnose` | POST (multipart) | `owner_file`(CSV, 1MB 이하), `area`, `biz_cd`, `owner_amount_kind`(`card`·`total`) | 성공: `{"run_id", "result"}` (`result`는 docs/02 §2) / 오류(400): `{"run_id": null, "error": {"code", "line"}}` |
 | `/api/end` | POST | | `{"deleted_runs": n}`. 이 세션의 실행 폴더를 지우고 세션을 비움 |
+| `/admin/` | GET | | 운영자 설정 화면. 로그인 안 했으면 로그인 화면으로 보냄 |
 
 - 오류 코드: 엔진 코드(`backend/engine/errors.py`) + web 코드 `NO_FILE`·`NOT_CSV`·`FILE_TOO_LARGE`·`BAD_CHOICE`·`AREA_DATA_NOT_READY`. 사용자 문구는 C가 코드별로 씁니다.
 - `area="샘플동"`, `biz_cd="S00000"`이면 샘플 지역 파일을 쓰고 결과 `limits`에 "샘플 기능 검증"이 붙습니다. 실제 동네는 `backend/data/hub_area_series.csv`(BE-002 결정 후 생성)가 있어야 합니다.
