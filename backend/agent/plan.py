@@ -60,9 +60,7 @@ def plan_tools(plan):
 
 def usable(plan_id):
     """그 계획이 쓰는 도구가 모두 available인지(R11)."""
-    tools = _tools()
-    plan = _plans()["plans"][plan_id]
-    return all(tools.get(n, {}).get("available", False) for n in plan_tools(plan))
+    return all(slots.tool_available(n) for n in plan_tools(_plans()["plans"][plan_id]))
 
 
 def _schema_violations(p):
@@ -134,7 +132,7 @@ def validate(plan_dict, session):
         v.append("R9")
     if len(steps) > MAX_STEPS:
         v.append("R10")
-    if any(not tools.get(n, {}).get("available", False) for n in plan_tools(p)):
+    if any(n in tools and not slots.tool_available(n) for n in plan_tools(p)):
         v.append("R11")
     return not v, sorted(set(v))
 

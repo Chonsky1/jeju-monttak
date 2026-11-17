@@ -27,13 +27,13 @@
     },
     {
       "name": "area_trend",
-      "available": false,
-      "available_note": "A가 만드는 중(R03, 11/18 오전 PR). 병합되면 true로 바꾼다",
+      "available": true,
+      "available_note": "A 구현(R03, be/engine-trend). 끄려면 false로 바꾸면 두 계획과 선택지가 함께 숨는다",
       "owner": "A",
-      "impl": "engine E3 mashup.build_area_series 결과(prepare_hub가 만드는 지역 월 합계 파일)를 읽는 함수. 이름·결과 형식은 A와 합의 필요(SH-012)",
+      "impl": "backend/engine/pipeline.py area_trend(area_csv, area, biz_cd, *, is_sample)",
       "does": "사장님 자료 없이 동네·업종 공개 데이터(허브 매쉬업) 흐름만 계산. 제주 전체 같은 업종 추세(E8 기준선, 11/17)가 있으면 참고로 함께 보여 준다",
       "input": ["$area", "$biz_cd"],
-      "output": "공개 데이터 증감 결과 (형식은 A와 합의 필요)",
+      "output": "ComparisonResult (status = reference_only | hold, area_change_pct만 값, my_change_pct·gap_pp는 None, limits에 흐름만 본 결과 문장)",
       "note": "trend_only·area_vs_me.none 계획에서 쓴다. 동네 월 합계는 E3로 이미 만들 수 있으므로 증감 계산을 어디서 할지(A의 compare 재사용 또는 새 함수)만 정하면 된다. E8은 지역 열이 없어 동네 흐름을 대신하지 않는다(설계_기능명세 E8)"
     },
     {

@@ -9,7 +9,7 @@
 from ..engine.contracts import STATUS_HOLD, ComparisonResult, HoldReason
 from ..engine.errors import EngineError
 from ..engine.export_check import export_check
-from ..engine.pipeline import diagnose
+from ..engine.pipeline import area_trend, diagnose
 from . import report_text, slots, trace
 
 CHANGE_HOLD = ("opened", "closed_temp", "channel_change")
@@ -27,11 +27,17 @@ def check_answers(session):
     return [HoldReason(code=c, fix=rerun[c]["text"]) for c in unique]
 
 
-def explain_hold(result):
-    """hold_reasons마다 사장님이 할 일 {code, action, text, question_id}. engine의 fix가 있으면 그 문장을 쓴다."""
+def explain_hold(result, trend=False):
+    """hold_reasons마다 사장님이 할 일 {code, action, text, question_id}. engine의 fix가 있으면 그 문장을 쓴다.
+
+    trend=True(동네 흐름만): 다시 올릴 파일이 없으므로 동네를 다시 고르게 한다(engine fix도 "다른 동네나 업종").
+    """
     rerun = slots.load("fallback/questions.json")["rerun"]
     guide = []
     for reason in result.hold_reasons:
+        if trend:
+            guide.append({"code": reason.code, "action": "reask", "text": reason.fix, "question_id": "q_area"})
+            continue
         rule = rerun.get(reason.code, {"action": "reupload", "text": reason.fix})
         action, text = rule["action"], reason.fix or rule["text"]
         if rule.get("requires_tool") and not slots.tool_available(rule["requires_tool"]):
@@ -46,10 +52,38 @@ def _result(kind, plan, session, **extra):
     return AgentResult(kind=kind, plan_id=plan["plan_id"], plan_made_by=plan["made_by"], trace=session.trace, **extra)
 
 
-def _finish_hold(result, plan, session):
+def _finish_hold(result, plan, session, trend=False):
     result = export_check(result)
     trace.add(session, "tool", tool="explain_hold")
-    return _result("hold", plan, session, comparison=result.to_dict(), hold_guide=explain_hold(result))
+    return _result("hold", plan, session, comparison=result.to_dict(), hold_guide=explain_hold(result, trend))
+
+
+def _card_offer(result, session):
+    # name은 화면용 이름이라 코드 필드 source로 본다(SH-014). source가 없으면 저장 제안 안 함
+    offer = bool(result.sources) and all(s.get("source") == SOURCE_PUBLIC for s in result.sources)
+    trace.add(session, "tool", tool="offer_card", skipped_reason=None if offer else "not_public_source")
+    return offer
+
+
+def _execute_trend(plan, session, area_csv_path, is_sample):
+    """area_trend 계획: 사장님 자료 없이 동네·업종 흐름만(SH-012 ④, A의 area_trend)."""
+    try:
+        result = area_trend(area_csv_path, session.slots["area"], session.slots["biz_cd"], is_sample=is_sample)
+    except EngineError as exc:
+        trace.add(session, "tool", tool="area_trend", status="error", codes=[exc.code])
+        return _result("error", plan, session, error_code=exc.code)
+    trace.add(session, "tool", tool="area_trend", status=result.status)
+    if result.status == STATUS_HOLD:
+        return _finish_hold(result, plan, session, trend=True)
+
+    names = [s["tool"] for s in plan["steps"]]
+    sentences, card_offer = [], False
+    if "make_trend_report" in names:
+        sentences = report_text.render_trend(result)
+        trace.add(session, "tool", tool="make_trend_report")
+    if "offer_card" in names:
+        card_offer = _card_offer(result, session)
+    return _result("result", plan, session, comparison=result.to_dict(), sentences=sentences, card_offer=card_offer)
 
 
 def execute(plan, session, owner_csv_path, area_csv_path, is_sample):
@@ -63,10 +97,8 @@ def execute(plan, session, owner_csv_path, area_csv_path, is_sample):
     if reasons:
         return _finish_hold(ComparisonResult(status=STATUS_HOLD, hold_reasons=reasons), plan, session)
 
-    if "diagnose" not in names:
-        # area_trend 계획: SH-012 ④ 합의(A의 PR) 뒤 연결한다. 그 전에는 결정표에서 빠지므로 여기 오지 않는다.
-        trace.add(session, "tool", tool="area_trend", skipped_reason="not_connected")
-        return _result("error", plan, session, error_code="TOOL_NOT_CONNECTED")
+    if "area_trend" in names:
+        return _execute_trend(plan, session, area_csv_path, is_sample)
 
     try:
         result = diagnose(
@@ -96,7 +128,5 @@ def execute(plan, session, owner_csv_path, area_csv_path, is_sample):
             sentences = report_text.render(result)
             trace.add(session, "tool", tool="make_report")
         elif tool == "offer_card":
-            # name은 화면용 이름이라 코드 필드 source로 본다(SH-014). source가 없으면 저장 제안 안 함
-            card_offer = bool(result.sources) and all(s.get("source") == SOURCE_PUBLIC for s in result.sources)
-            trace.add(session, "tool", tool="offer_card", skipped_reason=None if card_offer else "not_public_source")
+            card_offer = _card_offer(result, session)
     return _result("result", plan, session, comparison=result.to_dict(), sentences=sentences, card_offer=card_offer)

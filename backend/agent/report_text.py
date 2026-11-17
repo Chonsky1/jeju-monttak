@@ -42,6 +42,28 @@ def _pct(value):
     return f"{value:+.1f}"
 
 
+def _tail(result):
+    """한계 전부 + 출처(name은 engine이 준 화면용 이름)."""
+    lines = list(result.limits)
+    for s in result.sources:
+        lines.append(f"출처: {s['name']} ({s['period']}, 단위 {s['unit']})")
+    return lines
+
+
+def render_trend(result):
+    """동네 흐름만 본 결과(area_trend, reference_only)를 문장으로. 내 가게 숫자는 없다."""
+    if result.status != STATUS_REFERENCE_ONLY:
+        return []
+    if result.export_check is None or not result.export_check.passed:
+        return [NOT_EXPORTABLE, *_tail(result)]
+    p = result.period
+    return [
+        f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}",
+        f"같은 동네·업종 카드 이용액: 최근 3개월이 직전 3개월보다 {_pct(result.area_change_pct)}%",
+        *_tail(result),
+    ]
+
+
 def render(result):
     """비교 결과(comparable·reference_only)를 보고서 문장 목록으로. 반출 검사를 못 지나면 숫자 문장을 만들지 않는다."""
     if result.status not in (STATUS_COMPARABLE, STATUS_REFERENCE_ONLY):
@@ -60,7 +82,4 @@ def render(result):
         )
     else:
         sentences.append(NOT_EXPORTABLE)
-    sentences.extend(result.limits)
-    for s in result.sources:
-        sentences.append(f"출처: {s['name']} ({s['period']}, 단위 {s['unit']})")
-    return sentences
+    return sentences + _tail(result)

@@ -5,6 +5,7 @@
 
 import json
 import unittest
+from unittest import mock
 
 from backend.agent import session as S
 from backend.agent import slots
@@ -71,10 +72,11 @@ class ClarifyTest(unittest.TestCase):
         self.assertIn({"label": "제주시 연동", "value": "제주시 연동"}, step.choices)
 
     def test_unavailable_choices_hidden(self):
-        # area_trend.available=false → "흐름만"·"자료가 없어요" 없음 (v3)
-        self.assertFalse(slots.tool_available("area_trend"))
-        self.assertEqual([c["value"] for c in slots.choices_for("q_purpose", False)], ["area_vs_me"])
-        self.assertEqual([c["value"] for c in slots.choices_for("q_amount_kind", False)], ["card", "total"])
+        # area_trend.available=false → "흐름만"·"자료가 없어요" 없음 (v3). 켜져 있으면 보임
+        self.assertEqual([c["value"] for c in slots.choices_for("q_purpose", False)], ["area_vs_me", "trend_only"])
+        with mock.patch("backend.agent.slots.tool_available", lambda name: name != "area_trend"):
+            self.assertEqual([c["value"] for c in slots.choices_for("q_purpose", False)], ["area_vs_me"])
+            self.assertEqual([c["value"] for c in slots.choices_for("q_amount_kind", False)], ["card", "total"])
 
     def test_other_text_not_kept(self):
         s, step = S.start("sales_drop", self.cfg)

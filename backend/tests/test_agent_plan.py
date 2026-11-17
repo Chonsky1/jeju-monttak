@@ -2,6 +2,7 @@
 
 import copy
 import unittest
+from unittest import mock
 
 from backend.agent import plan, slots
 from backend.tests.agent_helpers import answer_all, config
@@ -19,10 +20,12 @@ class PlanTest(unittest.TestCase):
         ok, v = plan.validate(rule_plan("area_vs_me.card"), self.session)
         self.assertTrue(ok, v)
 
-    def test_trend_plans_not_usable_yet(self):
-        self.assertFalse(plan.usable("trend_only"))
-        self.assertFalse(plan.usable("area_vs_me.none"))
-        self.assertTrue(plan.usable("area_vs_me.card"))
+    def test_trend_plans_follow_availability(self):
+        self.assertTrue(plan.usable("trend_only"))  # A의 area_trend 연결 후
+        with mock.patch("backend.agent.slots.tool_available", lambda name: name != "area_trend"):
+            self.assertFalse(plan.usable("trend_only"))
+            self.assertFalse(plan.usable("area_vs_me.none"))
+            self.assertTrue(plan.usable("area_vs_me.card"))
 
     def assertRejected(self, p, rule):
         ok, v = plan.validate(p, self.session)
