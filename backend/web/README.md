@@ -56,10 +56,13 @@ POST는 모두 `X-CSRFToken` 헤더가 필요합니다. 값은 첫 화면(`/`)�
 |---|---|---|---|
 | `/` | GET | | 첫 화면 + `csrftoken` 쿠키 |
 | `/api/diagnose` | POST (multipart) | `owner_file`(CSV, 1MB 이하), `area`, `biz_cd`, `owner_amount_kind`(`card`·`total`) | 성공: `{"run_id", "result"}` (`result`는 docs/02 §2) / 오류(400): `{"run_id": null, "error": {"code", "line"}}` |
+| `/api/diagnose` (샘플) | POST | `sample`(`normal`·`missing_apr`), `owner_amount_kind`(생략하면 `card`). 파일·동네·업종은 보내지 않아도 됨 | 위와 같음. `normal`은 비교 결과, `missing_apr`는 4월 누락 보류. 그 밖의 `sample` 값은 `BAD_CHOICE` |
 | `/api/end` | POST | | `{"deleted_runs": n}`. 이 세션의 실행 폴더를 지우고 세션을 비움 |
 | `/admin/` | GET | | 운영자 설정 화면. 로그인 안 했으면 로그인 화면으로 보냄 |
 
 - 오류 코드: 엔진 코드(`backend/engine/errors.py`) + web 코드 `NO_FILE`·`NOT_CSV`·`FILE_TOO_LARGE`·`BAD_CHOICE`·`AREA_DATA_NOT_READY`. 사용자 문구는 C가 코드별로 씁니다.
+- `sample`을 보내면 `owner_file`·`area`·`biz_cd`는 무시하고 `backend/data/sample_owner_<sample>.csv` + 샘플 동네(`샘플동`·`S00000`)로 진단합니다. 샘플 파일도 실행 폴더에 복사하므로 '끝내기'로 함께 지워집니다. "4월 누락 → 보류 → 다시 올리기" 시연은 `missing_apr` 다음 `normal`을 보내면 됩니다.
+- `result.sources[]`: `name`은 화면에 그대로 보일 이름(`샘플 동네 데이터`·`제주데이터허브 매쉬업`), `source`는 코드(`sample`·`hub_mashup`).
 - `area="샘플동"`, `biz_cd="S00000"`이면 샘플 지역 파일을 쓰고 결과 `limits`에 "샘플 기능 검증"이 붙습니다. 실제 동네는 `backend/data/hub_area_series.csv`(BE-002 결정 후 생성)가 있어야 합니다.
 - Agent 되물음 단계(docs/02 §5 Step)를 주고받는 주소는 B와 연결할 때 추가합니다.
 
@@ -74,6 +77,8 @@ py -3.12 -m venv .venv
 .venv\Scripts\python manage.py clear_work
 .venv\Scripts\waitress-serve --host=127.0.0.1 --port=8000 backend.web.wsgi:application
 ```
+
+- `requirements.txt`는 버전 고정 줄만 둡니다(Windows 기본 인코딩 cp949에서 `pip install -r`이 한글 주석 때문에 실패하므로). 설명: 실행용 패키지(센터 설치 대상)이며 모두 순수 Python(`py3-none-any`). 11/17 Windows 11 + Python 3.12에서 설치 확인. 버전을 바꾸면 docs/08 5곳을 함께 고칩니다.
 
 브라우저에서 `http://127.0.0.1:8000/`을 엽니다. 개발 중 자세한 오류 화면이 필요하면 `set JEJU_DEV=1` 뒤 `python manage.py runserver`(센터·심사 실행 경로에는 넣지 않음).
 

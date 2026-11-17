@@ -15,6 +15,12 @@ AREA_COLUMNS = ("ym", "area", "biz_cd", "amount", "source")
 
 LIMIT_SAMPLE = "샘플 기능 검증 데이터입니다."
 
+# 출처 코드(지역 파일 source 열) → 화면에 보일 이름. 화면은 sources[].name을 그대로 보여 준다(docs/02 §2).
+SOURCE_LABELS = {
+    "sample": "샘플 동네 데이터",
+    "hub_mashup": "제주데이터허브 매쉬업",
+}
+
 
 def _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_sample):
     """샘플 표시와 출처(지역 데이터 이름·기간)를 결과에 붙인다."""
@@ -22,13 +28,19 @@ def _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_samp
         result.limits.insert(0, LIMIT_SAMPLE)
 
     if area_series:
-        source_name = next(
+        source_code = next(
             row["source"].strip()
             for _, row in area_rows
             if row["area"].strip() == area and row["biz_cd"].strip() == biz_cd
         )
         months = sorted(area_series)
-        result.sources.append({"name": source_name, "period": f"{months[0]}~{months[-1]}", "unit": "원"})
+        # name은 화면용 이름, source는 코드(카드 저장 R7 판정 등 코드가 쓰는 값)
+        result.sources.append({
+            "name": SOURCE_LABELS.get(source_code, source_code),
+            "source": source_code,
+            "period": f"{months[0]}~{months[-1]}",
+            "unit": "원",
+        })
 
 
 def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, is_sample):

@@ -126,3 +126,38 @@ class DiagnoseApiTest(TestCase):
         strict = Client(enforce_csrf_checks=True)
         response = strict.post(URL, {"area": "샘플동", "biz_cd": "S00000", "owner_amount_kind": "card"})
         self.assertEqual(response.status_code, 403)
+
+    # ── 샘플 경로: 파일 없이 sample 값만 (C 요청 11/17) ──
+
+    def post_sample(self, sample, **fields):
+        return self.client.post(URL, {"sample": sample, **fields})
+
+    def test_sample_normal_without_file(self):
+        response = self.post_sample("normal")
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["result"]["status"], "comparable")
+        self.assertEqual(body["result"]["gap_pp"], -15.0)
+        self.assertIn("샘플 기능 검증 데이터입니다.", body["result"]["limits"])
+        # 샘플도 실행 폴더에 복사되어 '끝내기' 삭제 경로가 같다
+        self.assertTrue((self.runs_dir / body["run_id"] / "owner.csv").exists())
+
+    def test_sample_missing_apr_is_hold(self):
+        result = self.post_sample("missing_apr").json()["result"]
+        self.assertEqual(result["status"], "hold")
+        self.assertEqual([r["code"] for r in result["hold_reasons"]], ["INSUFFICIENT_COMMON_MONTHS"])
+
+    def test_sample_total_kind(self):
+        result = self.post_sample("normal", owner_amount_kind="total").json()["result"]
+        self.assertEqual(result["status"], "reference_only")
+
+    def test_sample_ignores_area_and_bad_value_rejected(self):
+        self.assertEqual(self.post_sample("normal", area="제주시 연동").json()["result"]["status"], "comparable")
+        response = self.post_sample("../secret")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.json()["error"]["code"], "BAD_CHOICE")
+
+    def test_source_name_is_for_screen(self):
+        source = self.post_sample("normal").json()["result"]["sources"][0]
+        self.assertEqual(source["name"], "샘플 동네 데이터")
+        self.assertEqual(source["source"], "sample")

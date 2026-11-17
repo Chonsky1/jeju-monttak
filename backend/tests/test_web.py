@@ -5,6 +5,7 @@
 """
 import os
 import unittest
+from pathlib import Path
 
 if "DJANGO_SETTINGS_MODULE" not in os.environ:
     raise unittest.SkipTest("Django 테스트는 `python manage.py test backend.tests`로 실행")
@@ -36,3 +37,8 @@ class SkeletonTest(SimpleTestCase):
         self.assertEqual(runtime.name, "runtime")
         for path in (settings.DB_PATH, settings.RUNS_DIR, settings.FILE_UPLOAD_TEMP_DIR):
             self.assertTrue(str(path).startswith(str(runtime)), path)
+
+    def test_requirements_is_ascii(self):
+        # Windows 기본 인코딩(cp949)에서도 pip install -r이 깨지지 않게 한글 주석을 두지 않는다(C 요청 11/17)
+        path = Path(settings.BASE_DIR) / "requirements.txt"
+        path.read_bytes().decode("ascii")

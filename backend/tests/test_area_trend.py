@@ -82,7 +82,8 @@ class AreaTrendPipelineTest(unittest.TestCase):
         self.assertIsNone(data["gap_pp"])
         self.assertEqual(data["limits"][0], LIMIT_SAMPLE)
         self.assertIn(LIMIT_TREND_ONLY, data["limits"])
-        self.assertEqual(data["sources"], [{"name": "sample", "period": "202010~202105", "unit": "원"}])
+        self.assertEqual(data["sources"], [{"name": "샘플 동네 데이터", "source": "sample",
+                                            "period": "202010~202105", "unit": "원"}])  # SH-014
         self.assertTrue(data["export_check"]["passed"])
 
     def test_same_area_pct_as_diagnose(self):
