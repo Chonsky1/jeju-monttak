@@ -33,8 +33,17 @@
   }
   function show(title, ...body) {
     st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
-    screen.replaceChildren(el("h2", { tabindex: "-1" }, title), ...body);
+    screen.replaceChildren(el("h2", { tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
     screen.querySelector("h2").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
+  }
+  // 단계 표시줄: 0 질문, 1 파일, 2 확인, 3 결과. null이면 숨김(시작·오류)
+  function setStep(n) {
+    const bar = document.getElementById("steps");
+    bar.hidden = n === null;
+    [...bar.children].forEach((li, i) => {
+      li.classList.toggle("done", n !== null && i < n);
+      if (i === n) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
   }
   function showChrome(madeBy) {
     document.getElementById("sample-badge").hidden = !st.isSample;
@@ -51,6 +60,7 @@
   // ── 1. 시작 ──
   function startScreen() {
     reset();
+    setStep(null);
     show("요즘 매출이 떨어져 걱정이세요?",
       el("p", {}, "동네 전체 흐름과 내 가게를 같은 기준으로 비교해 드려요."),
       el("div", { class: "choice-list my-4" },
@@ -89,6 +99,7 @@
   // ── 2. 되물음 (kind=question) ──
   function questionScreen(step) {
     showChrome(step.made_by);
+    setStep(0);
     const total = M.questions.filter((x) => x.ask_if(st.answers)).length;
     const done = st.history.length;
     const answer = (value, label) => {
@@ -134,6 +145,7 @@
   function uploadScreen(afterPick) {
     const input = el("input", { type: "file", class: "form-control form-control-lg", id: "owner-file", accept: ".csv" });
     const msg = el("p", { class: "text-danger", role: "alert" });
+    setStep(1);
     show("매출 파일을 올려 주세요.",
       el("label", { class: "form-label", for: "owner-file" }, "CSV 파일 고르기"), input,
       el("ul", { class: "small text-secondary mt-2" },
@@ -152,6 +164,7 @@
   function confirmScreen(step) {
     showChrome(step.made_by);
     st.agent = { answers: step.answers, plan_why: step.plan_why, made_by: step.made_by };  // 결과·보고서의 "Agent가 확인한 것"
+    setStep(2);
     show("이렇게 이해했어요.",
       el("div", { class: "mb-4" }, ...step.answers.map((a) => el("div", { class: "answer-row" },
         el("span", { class: "name" }, a.question),
@@ -164,6 +177,7 @@
 
   // ── 5. 진단 ──
   async function diagnose() {
+    setStep(3);
     show("진단하고 있어요", el("div", { class: "spinner-border", role: "status" }, el("span", { class: "visually-hidden" }, "진단 중")));
     const fd = new FormData();
     fd.append("owner_file", st.file);
@@ -187,19 +201,18 @@
   }
 
   function evidence(r) {
-    const parts = [];
+    const rows = [];
     if (r.sources && r.sources.length) {
-      parts.push(el("p", { class: "mb-1" }, el("strong", {}, "근거: "),
-        r.sources.map((s) => `${s.name} ${s.period}`).join(", ")));
+      rows.push(el("dt", {}, "근거"), el("dd", {}, r.sources.map((s) => `${s.name} ${s.period}`).join(", ")));
     }
     if (r.period) {
-      parts.push(el("p", { class: "mb-1" }, el("strong", {}, "비교 기간: "),
-        `최근 ${r.period.recent[0]}~${r.period.recent[1]} / 직전 ${r.period.prior[0]}~${r.period.prior[1]}`));
+      rows.push(el("dt", {}, "비교 기간"),
+        el("dd", {}, `최근 ${r.period.recent[0]}~${r.period.recent[1]} / 직전 ${r.period.prior[0]}~${r.period.prior[1]}`));
     }
     if (r.limits && r.limits.length) {
-      parts.push(el("div", {}, el("strong", {}, "한계"), el("ul", { class: "mb-0" }, ...r.limits.map((t) => el("li", {}, t)))));
+      rows.push(el("dt", {}, "한계"), el("dd", {}, el("ul", {}, ...r.limits.map((t) => el("li", {}, t)))));
     }
-    return el("div", { class: "card card-body my-3" }, ...parts);
+    return el("section", { class: "evidence", "aria-label": "근거와 한계" }, el("dl", {}, ...rows));
   }
 
   // "Agent가 확인한 것" 줄 목록 (F7 5번 칸). 화면과 png가 같은 글을 쓴다
@@ -212,7 +225,12 @@
     return lines;
   }
 
-  const STATUS_LABEL ={ comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
+  const STATUS_LABEL = { comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
+  // 상태 뜻 한 줄 (docs/04 3상태 표)
+  const STATUS_MEANING = {
+    comparable: "내 가게와 동네를 같은 기준으로 비교한 결과예요.",
+    reference_only: "내 가게와 동네의 기준이 달라 참고로만 보세요.",
+  };
   function pct(v, unit) {
     if (v === null || v === undefined) return "-";
     return (Number(v) > 0 ? "+" : "") + v + unit;  // 값은 서버 그대로, 부호만 붙인다
@@ -236,20 +254,24 @@
         note.textContent = "보고서를 저장하지 못했어요. 다시 눌러 주세요.";
       }
     });
+    setStep(3);
+    // 순서: 상태 → 근거·한계(D3) → 숫자 → 문장 → 저장 → Agent가 확인한 것(펼쳐 보기)
     show("진단 결과",
-      el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
-      el("div", { class: "card card-body mt-3" }, el("strong", {}, "Agent가 확인한 것"),
-        el("ul", { class: "mb-0" }, ...agentLines(st.agent).map((t) => el("li", {}, t)))),
-      evidence(r),  // 근거·한계를 숫자보다 먼저(D3)
-      el("div", { class: "numbers my-4" },
+      el("div", { class: "verdict verdict-" + r.status },
+        el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
+        el("p", {}, STATUS_MEANING[r.status] || "")),
+      evidence(r),
+      el("div", { class: "numbers" },
         el("div", {}, el("div", { class: "num" }, pct(r.my_change_pct, "%")), el("div", { class: "label" }, "내 가게")),
         el("div", {}, el("div", { class: "num" }, pct(r.area_change_pct, "%")), el("div", { class: "label" }, "동네·업종")),
-        el("div", {}, el("div", { class: "num" }, pct(r.gap_pp, "%p")), el("div", { class: "label" }, "차이"))),
-      ...step.sentences.map((s) => el("p", {}, s)),
+        el("div", { class: "gap" }, el("div", { class: "num" }, pct(r.gap_pp, "%p")), el("div", { class: "label" }, "차이"))),
+      el("div", { class: "sentences" }, ...step.sentences.map((s) => el("p", {}, s))),
       el("div", { class: "d-flex flex-wrap gap-2 mt-4" },
         saveBtn,
         el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")),
-      note);
+      note,
+      el("details", { class: "more" }, el("summary", {}, "Agent가 확인한 것"),
+        el("ul", {}, ...agentLines(st.agent).map((t) => el("li", {}, t)))));
     st.unsavedReport = allowed;
   }
 
@@ -257,6 +279,7 @@
   const ACTION_LABEL = { reupload: "파일 다시 올리기", reask: "다시 고르기", suggest_trend_only: "동네 흐름만 보기" };
   function holdScreen(step) {
     showChrome(step.made_by);
+    setStep(3);
     const run = (a) => {
       if (a.action === "reupload") { st.file = null; return uploadScreen(diagnose); }  // R11: 답은 그대로, 진단부터
       if (a.action === "reask") return fix(a.question_id);
@@ -274,6 +297,7 @@
   // ── 8. 동네 흐름 (자리만, SH-012 뒤에 채움) ──
   function trendScreen() {
     showChrome(M.made_by);
+    setStep(3);
     show("우리 동네·업종 흐름",
       el("span", { class: "status status-reference_only" }, "참고용"),
       el("p", { class: "mt-3" }, "동네 흐름 보기는 준비 중이에요."),
@@ -299,6 +323,7 @@
   function errorScreen(code, line) {
     const text = ERROR_TEXT[code] || "문제가 생겼어요. 처음부터 다시 해 주세요.";
     const canReupload = st.file && !["BAD_CHOICE", "AREA_DATA_NOT_READY", "NETWORK"].includes(code);
+    setStep(null);
     show("진행할 수 없어요",
       el("p", { role: "alert" }, text),
       line ? el("p", { class: "text-secondary" }, `파일의 ${line}번째 줄을 확인해 주세요.`) : null,

@@ -11,9 +11,9 @@
 <body>
   <header class="topbar border-bottom">
     <div class="container d-flex align-items-center gap-2 py-2">
-      <strong class="fs-4 me-auto">가게 건강검진</strong>
+      <strong class="brand fs-4 me-auto">가게 건강검진</strong>
       <span id="sample-badge" class="badge text-bg-warning fs-6" hidden>샘플 기능 검증</span>
-      <button id="end-btn" type="button" class="btn btn-outline-secondary">끝내기</button>
+      <button id="end-btn" type="button" class="btn btn-outline-secondary text-nowrap">끝내기</button>
     </div>
     <div id="ai-notice" class="container small text-secondary pb-2" hidden>
       ⓘ 지금은 AI 도움 없이 기본 질문으로 진행합니다. 진단 숫자는 똑같이 계산됩니다.
@@ -21,6 +21,10 @@
   </header>
 
   <main class="container py-4">
+    <!-- 단계 표시줄: checkup.js의 setStep()이 현재 단계를 표시한다. 시작·오류 화면에서는 숨김 -->
+    <ol id="steps" class="steps" aria-label="진행 단계" hidden>
+      <li>질문</li><li>파일</li><li>확인</li><li>결과</li>
+    </ol>
     <!-- 화면 영역: checkup.js가 단계마다 내용을 바꾼다 -->
     <section id="screen" aria-live="polite"></section>
   </main>
