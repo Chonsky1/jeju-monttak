@@ -1,0 +1,2 @@
+# bat 파일은 CP949 + CRLF 그대로 둔다(cmd가 LF·UTF-8이면 한글 줄을 잘못 읽음). git이 줄 끝을 바꾸지 않게 한다.
+*.bat -text
