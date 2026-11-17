@@ -33,6 +33,12 @@ SAMPLE_AREA = ("샘플동", "S00000")
 SAMPLE_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "sample_area_series.csv"
 HUB_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "hub_area_series.csv"  # BE-002 결정 후 생성
 
+# "샘플로 먼저 해 보기": 파일 없이 sample 값만 보내면 동봉 샘플 매출 파일을 쓴다(심사·시연용)
+SAMPLE_OWNER_CSV = {
+    "normal": settings.BASE_DIR / "backend" / "data" / "sample_owner_normal.csv",
+    "missing_apr": settings.BASE_DIR / "backend" / "data" / "sample_owner_missing_apr.csv",
+}
+
 
 @ensure_csrf_cookie
 def index(request):
@@ -73,19 +79,29 @@ def remember_run(request, run_id):
 
 @require_POST
 def api_diagnose(request):
-    """사장님 매출 CSV를 받아 진단하고 비교 결과(docs/02 §2)를 JSON으로 돌려준다."""
-    # 1) 입력 검사
-    upload = request.FILES.get("owner_file")
-    if upload is None:
-        return _error(NO_FILE)
-    if not upload.name.lower().endswith(".csv"):
-        return _error(NOT_CSV)
-    if upload.size > MAX_OWNER_FILE_BYTES:
-        return _error(FILE_TOO_LARGE)
+    """사장님 매출 CSV를 받아 진단하고 비교 결과(docs/02 §2)를 JSON으로 돌려준다.
 
-    area = request.POST.get("area", "").strip()
-    biz_cd = request.POST.get("biz_cd", "").strip()
-    kind = request.POST.get("owner_amount_kind", "").strip()
+    sample=normal|missing_apr를 보내면 파일 없이 동봉 샘플로 진단한다. 동네·업종은 샘플로 고정한다.
+    """
+    # 1) 입력 검사
+    sample = request.POST.get("sample", "").strip()
+    upload = None
+    if sample:
+        if sample not in SAMPLE_OWNER_CSV:
+            return _error(BAD_CHOICE)
+        area, biz_cd = SAMPLE_AREA
+    else:
+        upload = request.FILES.get("owner_file")
+        if upload is None:
+            return _error(NO_FILE)
+        if not upload.name.lower().endswith(".csv"):
+            return _error(NOT_CSV)
+        if upload.size > MAX_OWNER_FILE_BYTES:
+            return _error(FILE_TOO_LARGE)
+        area = request.POST.get("area", "").strip()
+        biz_cd = request.POST.get("biz_cd", "").strip()
+
+    kind = request.POST.get("owner_amount_kind", "").strip() or ("card" if sample else "")
     if not area or not biz_cd or len(area) > MAX_CHOICE_LEN or len(biz_cd) > MAX_CHOICE_LEN:
         return _error(BAD_CHOICE)
     if kind not in OWNER_AMOUNT_KINDS:
@@ -95,12 +111,15 @@ def api_diagnose(request):
     if area_csv is None:
         return _error(AREA_DATA_NOT_READY)
 
-    # 2) 실행 ID 폴더에 저장. 원래 파일명은 쓰지 않는다.
+    # 2) 실행 ID 폴더에 저장. 원래 파일명은 쓰지 않는다. 샘플도 복사해 두어 삭제 경로를 같게 한다.
     run_id, run_dir = new_run_dir()
     owner_csv = run_dir / "owner.csv"
-    with open(owner_csv, "wb") as f:
-        for chunk in upload.chunks():
-            f.write(chunk)
+    if upload is None:
+        shutil.copyfile(SAMPLE_OWNER_CSV[sample], owner_csv)
+    else:
+        with open(owner_csv, "wb") as f:
+            for chunk in upload.chunks():
+                f.write(chunk)
 
     # 3) 엔진 호출
     try:

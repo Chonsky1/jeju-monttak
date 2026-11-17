@@ -161,7 +161,8 @@ class MashupCase(unittest.TestCase):
         result = diagnose(OWNER_NORMAL, out, "제주시 연동", BIZ, "card", is_sample=True)
         self.assertEqual(result.area_change_pct, Decimal("5.0"))
         self.assertEqual(result.gap_pp, Decimal("-15.0"))
-        self.assertEqual(result.sources[0]["name"], "hub_mashup")
+        self.assertEqual(result.sources[0]["source"], "hub_mashup")
+        self.assertEqual(result.sources[0]["name"], "제주데이터허브 매쉬업")  # 화면용 이름
 
 
 if __name__ == "__main__":
