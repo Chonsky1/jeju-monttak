@@ -1,0 +1,56 @@
+{
+  "_about": "예시 2 — 예시 1과 같은 고민, 전체 매출(현금·배달 포함)만 있는 사장님. 되물음 답 하나(q_amount_kind)가 달라져 계획과 판정이 달라진다. BE-006 초안(11/16, 담당 B). 판정은 develop(b3ee5c3)의 diagnose()로 실제 실행해 확인했다.",
+  "label": "샘플 기능 검증",
+  "concern": "요즘 매출이 떨어졌어요",
+  "concern_type": "sales_drop",
+  "dialog": [
+    {"question_id": "q_area", "answer": "샘플동"},
+    {"question_id": "q_biz", "answer": "S00000 (샘플업종)", "note": "사용자가 업종명을 확인함"},
+    {"question_id": "q_purpose", "answer": "area_vs_me"},
+    {"question_id": "q_amount_kind", "answer": "total"},
+    {"question_id": "q_changes", "answer": "none"}
+  ],
+  "slots": {
+    "area": "샘플동",
+    "biz_cd": "S00000",
+    "purpose": "area_vs_me",
+    "owner_amount_kind": "total",
+    "changes": "none"
+  },
+  "external_ai_request": {
+    "task": "plan",
+    "concern_type": "sales_drop",
+    "area": "샘플동",
+    "biz_cd": "S00000",
+    "purpose": "area_vs_me",
+    "owner_amount_kind": "total",
+    "changes": "none",
+    "missing_slots": []
+  },
+  "plan": {
+    "plan_id": "area_vs_me.total",
+    "made_by": "rule",
+    "why": "전체 매출과 카드 이용액은 기준이 달라 참고로만 비교함",
+    "steps_ref": "fallback/plans.json plans.area_vs_me.total"
+  },
+  "run": {
+    "owner_file": "backend/data/sample_owner_normal.csv",
+    "area_file": "backend/data/sample_area_series.csv",
+    "check_answers": "보류 사유 없음",
+    "diagnose_status_expected": "reference_only",
+    "branch_taken": ["make_report", "offer_card"],
+    "report_must_show": "'참고로만' 표시와 engine이 붙인 한계 문장(총매출 vs 카드 이용액)"
+  },
+  "difference_from_example1": {
+    "changed_answer": "q_amount_kind: card → total",
+    "changed_plan": "area_vs_me.card → area_vs_me.total",
+    "changed_status": "comparable → reference_only",
+    "same": "같은 파일·같은 수치. 판정과 보고서의 한계 표시만 달라진다"
+  },
+  "also_possible": {
+    "_about": "같은 고민에서 다른 답을 고르면 (참고)",
+    "q_amount_kind=none": "area_vs_me.none — 비교 불가 안내 후 동네 흐름만 (area_trend 이름·형식 합의 후, SH-012)",
+    "q_purpose=trend_only": "trend_only — 동네·업종 흐름만",
+    "q_changes=opened": "area_vs_me.* 그대로, check_answers가 STATUS_OR_CHANNEL_CHANGE를 만들어 hold → trend_only 제안"
+  }
+}
