@@ -1,13 +1,19 @@
 /* 몬딱가게 — 돌담의 먹색, 모래의 여백, 귤의 온기 */
+/* 글꼴: 동봉 파일(static/fonts, OFL). 제목은 함렛 굵게, 나머지는 IBM Plex Sans KR. 함렛에 없는 드문 글자는 바탕체로 대신 표시 */
+@font-face { font-family:"Hahmlet"; src:url('../fonts/Hahmlet-Bold.woff2') format('woff2'); font-weight:700; font-display:swap; }
+@font-face { font-family:"IBM Plex Sans KR"; src:url('../fonts/IBMPlexSansKR-Regular.woff2') format('woff2'); font-weight:400; font-display:swap; }
+@font-face { font-family:"IBM Plex Sans KR"; src:url('../fonts/IBMPlexSansKR-SemiBold.woff2') format('woff2'); font-weight:600; font-display:swap; }
 :root {
  --ink:#292c28; --ink-soft:#67665e; --line:#dcd8cf; --bg:#f5f2eb; --surface:#fffefb;
  --brand:#ab461f; --brand-strong:#853719; --brand-tint:#f8e9de;
  --ok-bg:#edf0e6; --ok-ink:#475534; --ref-bg:#fbedd9; --ref-ink:#80510e; --hold-bg:#ebeae5; --hold-ink:#50534c;
  --bs-body-color:var(--ink); --bs-border-color:var(--line); --bs-link-color-rgb:171,70,31;
  --bs-link-hover-color-rgb:133,55,25; --bs-secondary-color:var(--ink-soft);
+ --font-head:"Hahmlet",'Batang','바탕',serif; --font-body:"IBM Plex Sans KR",'Malgun Gothic','맑은 고딕',sans-serif;
+ --bs-body-font-family:var(--font-body);
 }
 [hidden] { display:none !important; }
-body { margin:0; min-height:100vh; position:relative; isolation:isolate; background:#343b33; color:var(--ink); font:18px/1.75 'Malgun Gothic','맑은 고딕',sans-serif; }
+body { margin:0; min-height:100vh; position:relative; isolation:isolate; background:#343b33; color:var(--ink); font:18px/1.75 var(--font-body); }
 /* 로컬 풍경 한 장을 모든 단계에 공유한다. 어두운 막은 배경 위 글자의 대비를 확보한다. */
 body::before,body::after { content:""; position:fixed; inset:0; pointer-events:none; }
 body::before { z-index:-2; background:url('../images/jeju-coast.png') center center/cover no-repeat; }
@@ -18,14 +24,14 @@ a { text-underline-offset:4px; }
 .topbar { background:rgba(20,29,25,.35); color:#fffdf5; border-color:rgba(255,253,245,.24)!important; }
 .topbar>.container:first-child { min-height:90px; }
 .brand { display:flex; align-items:center; gap:24px; }
-.brand strong { font-size:26px; letter-spacing:-1px; }
+.brand strong { font-family:var(--font-head); font-weight:700; font-size:26px; letter-spacing:-.5px; }
 .brand-dot { color:#efad72; }
 .brand-caption { font-size:15px; color:#f0eade; padding-left:24px; border-left:1px solid rgba(255,253,245,.3); }
 #sample-badge { font-size:15px!important; font-weight:500; background:var(--ref-bg)!important; color:var(--ref-ink)!important; padding:8px 12px; }
 #ai-notice { font-size:15px; color:#fff5df!important; }
 main.container { min-height:calc(100vh - 180px); padding-top:36px!important; padding-bottom:40px!important; }
 #screen { max-width:820px; margin:0 auto; background:var(--surface); padding:40px 48px; border-radius:16px; box-shadow:0 20px 60px rgba(10,20,13,.18); }
-#screen h2 { font-size:28px; line-height:1.5; font-weight:600; letter-spacing:-.035em; margin:0 0 24px; overflow-wrap:anywhere; }
+#screen h2 { font-family:var(--font-head); font-size:28px; line-height:1.5; font-weight:700; letter-spacing:-.035em; margin:0 0 24px; overflow-wrap:anywhere; }
 #screen h2:focus { outline:none; }
 #screen h3 { font-size:19px; font-weight:700; }
 .text-secondary { color:var(--ink-soft)!important; }
@@ -41,7 +47,7 @@ main.container { min-height:calc(100vh - 180px); padding-top:36px!important; pad
 #end-btn:hover { background:#fffdf5; color:var(--ink); }
 #screen.welcome { max-width:none; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; color:#fffdf5; }
 .welcome-copy { max-width:580px; padding:56px 0 40px; min-height:490px; }
-#screen.welcome h2 { white-space:pre-line; font-family:'Batang','바탕',Georgia,serif; font-size:clamp(32px,3.5vw,48px); font-weight:400; line-height:1.5; letter-spacing:-.04em; margin-bottom:24px; }
+#screen.welcome h2 { white-space:pre-line; font-family:var(--font-head); font-size:clamp(32px,3.5vw,48px); font-weight:700; line-height:1.5; letter-spacing:-.04em; margin-bottom:24px; }
 .welcome-description { max-width:440px; font-size:18px; line-height:1.9; color:#f0eade; margin-bottom:28px; word-break:keep-all; }
 .welcome-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .welcome-actions .btn { padding:15px 24px; }
@@ -99,7 +105,7 @@ main.container { min-height:calc(100vh - 180px); padding-top:36px!important; pad
 .numbers { display:grid; grid-template-columns:repeat(3,1fr); margin:28px 0; }
 .numbers>div { padding:12px; text-align:center; }
 .numbers>div+div { border-left:1px solid var(--line); }
-.numbers .num { font-size:36px; font-weight:600; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
+.numbers .num { font-family:var(--font-head); font-size:36px; font-weight:700; letter-spacing:-.035em; font-variant-numeric:tabular-nums; }
 .numbers .label { font-size:15px; color:var(--ink-soft); }
 .numbers .gap .num { color:var(--brand); }
 .sentences p { font-size:18px; }

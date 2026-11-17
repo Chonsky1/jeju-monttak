@@ -7,7 +7,9 @@
   "use strict";
 
   const W = 1240, H = 1754, M = 90;           // A4 세로 150dpi 비율
-  const FONT = '"Malgun Gothic", "맑은 고딕", sans-serif';
+  // 화면과 같은 동봉 글꼴(checkup.css @font-face). 못 불러오면 맑은 고딕으로 그린다
+  const FONT = '"IBM Plex Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif';
+  const HEAD = '"Hahmlet", "Malgun Gothic", "맑은 고딕", serif';
   const STATUS = {
     comparable: { label: "비교 가능", bg: "#edf0e6", fg: "#475534", bar: "#ab461f" },
     reference_only: { label: "참고로만", bg: "#fbedd9", fg: "#80510e", bar: "#b58105" },
@@ -18,7 +20,8 @@
     return !!result && result.status !== "hold" && !!result.export_check && result.export_check.passed === true;
   }
 
-  function font(ctx, size, bold) { ctx.font = `${bold ? "bold " : ""}${size}px ${FONT}`; }
+  function font(ctx, size, bold) { ctx.font = `${bold ? "600 " : ""}${size}px ${FONT}`; }
+  function head(ctx, size) { ctx.font = `700 ${size}px ${HEAD}`; }  // 제목·큰 숫자
 
   // 글자 단위 줄바꿈 (F7 규칙 7). 그린 뒤 다음 y를 돌려준다.
   function wrap(ctx, text, x, y, maxW, lineH) {
@@ -47,7 +50,7 @@
     let y = M;
 
     // 1. 제목·날짜
-    font(ctx, 56, true); ctx.fillText("몬딱가게 결과", M, y);
+    head(ctx, 56); ctx.fillText("몬딱가게 결과", M, y);
     font(ctx, 26); ctx.textAlign = "right"; ctx.fillStyle = "#67665e";
     ctx.fillText(d.date, W - M, y + 22); ctx.textAlign = "left"; ctx.fillStyle = "#292c28";
     y += 100;
@@ -103,7 +106,7 @@
     ctx.textAlign = "center";
     nums.forEach(([label, v], i) => {
       const cx = M + colW * i + colW / 2;
-      font(ctx, 64, true); ctx.fillText(v, cx, y);
+      head(ctx, 64); ctx.fillText(v, cx, y);
       font(ctx, 28); ctx.fillStyle = "#67665e"; ctx.fillText(label, cx, y + 84); ctx.fillStyle = "#292c28";
     });
     y += 160;
@@ -142,9 +145,16 @@
   }
 
   // png 1장 저장. 파일 이름에 동네·업종·원래 파일 이름을 넣지 않는다.
-  function save(d) {
-    if (!canSave(d.result)) return Promise.reject(new Error("not allowed"));
+  // canvas는 글꼴을 스스로 불러오지 않으므로 그리기 전에 불러 둔다. 실패해도 대체 글꼴로 그린다
+  function loadFonts() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    return Promise.all([`700 56px ${HEAD}`, `30px ${FONT}`, `600 30px ${FONT}`].map((f) => document.fonts.load(f, "몬딱가게 결과 0%"))).catch(() => {});
+  }
+
+  async function save(d) {
+    if (!canSave(d.result)) throw new Error("not allowed");
     const t = today();
+    await loadFonts();
     const canvas = draw(Object.assign({ date: t.dot }, d));
     return new Promise((resolve, reject) => canvas.toBlob((blob) => {
       if (!blob) return reject(new Error("toBlob failed"));
