@@ -46,7 +46,7 @@
     "why": {
       "type": "string",
       "maxLength": 120,
-      "pattern": "^[^0-9]*$",
+      "pattern": "^[^0-9０-９]*$",
       "description": "이 계획을 고른 이유 한 문장. 숫자를 쓰지 않는다. 실행 기록에 남는다"
     },
     "made_by": {"type": "string", "enum": ["llm", "rule"]}
