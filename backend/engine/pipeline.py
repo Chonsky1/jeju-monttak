@@ -1,10 +1,11 @@
-"""diagnose(): 진단 한 번을 처음부터 끝까지 잇는다. web·agent는 이 함수만 부른다.
+"""진단 입구. web·agent는 이 파일의 함수만 부른다.
 
-E1 읽기 → E4 정리 → E5 비교·보류 → E6 반출 검사.
-허브 매쉬업 원본 연결(E2·E3·E7)은 아직 없다. 지금은 월 합계로 된 지역 파일을 받는다.
+- diagnose(): 내 가게 vs 동네. E1 읽기 → E4 정리 → E5 비교·보류 → E6 반출 검사.
+- area_trend(): 사장님 자료 없이 동네·업종 흐름만. E1 → E4 → E5(trend) → E6.
+지역 파일은 월 합계 형식(engine E3, prepare_hub 결과 또는 샘플)이다.
 """
 
-from .compare import compare
+from .compare import compare, trend
 from .csv_io import read_csv_rows
 from .export_check import export_check
 from .normalize import normalize_area_series, normalize_owner
@@ -13,6 +14,21 @@ OWNER_COLUMNS = ("ym", "amount")
 AREA_COLUMNS = ("ym", "area", "biz_cd", "amount", "source")
 
 LIMIT_SAMPLE = "샘플 기능 검증 데이터입니다."
+
+
+def _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_sample):
+    """샘플 표시와 출처(지역 데이터 이름·기간)를 결과에 붙인다."""
+    if is_sample:
+        result.limits.insert(0, LIMIT_SAMPLE)
+
+    if area_series:
+        source_name = next(
+            row["source"].strip()
+            for _, row in area_rows
+            if row["area"].strip() == area and row["biz_cd"].strip() == biz_cd
+        )
+        months = sorted(area_series)
+        result.sources.append({"name": source_name, "period": f"{months[0]}~{months[-1]}", "unit": "원"})
 
 
 def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, is_sample):
@@ -29,17 +45,20 @@ def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, 
     area_series = normalize_area_series(area_rows, area, biz_cd)
 
     result = compare(my_series, area_series, owner_amount_kind)
+    _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_sample)
+    return export_check(result)
 
-    if is_sample:
-        result.limits.insert(0, LIMIT_SAMPLE)
 
-    if area_series:
-        source_name = next(
-            row["source"].strip()
-            for _, row in area_rows
-            if row["area"].strip() == area and row["biz_cd"].strip() == biz_cd
-        )
-        months = sorted(area_series)
-        result.sources.append({"name": source_name, "period": f"{months[0]}~{months[-1]}", "unit": "원"})
+def area_trend(area_csv_path, area, biz_cd, *, is_sample):
+    """사장님 자료 없이 동네·업종 흐름(최근 3개월 합 vs 직전 3개월 합)을 낸다.
 
+    결과는 diagnose()와 같은 ComparisonResult 모양이다.
+    status는 reference_only(계산됨) 또는 hold, my_change_pct·gap_pp는 항상 None.
+    동네·업종이 파일에 없으면 hold(INSUFFICIENT_COMMON_MONTHS). 파일이 이상하면 EngineError.
+    """
+    area_rows = read_csv_rows(area_csv_path, AREA_COLUMNS)
+    area_series = normalize_area_series(area_rows, area, biz_cd)
+
+    result = trend(area_series)
+    _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_sample)
     return export_check(result)
