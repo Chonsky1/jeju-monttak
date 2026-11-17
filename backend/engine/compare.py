@@ -1,4 +1,4 @@
-"""E5. 비교·보류 판정 (docs/04 비교 규칙).
+"""E5. 비교·보류 판정 (docs/04 비교 규칙). compare(): 내 가게 vs 동네, trend(): 동네 흐름만.
 
 - 공통 월 중 가장 최근 달을 끝으로 하는 연속 6개월을 쓴다. 앞 3개월 = 직전, 뒤 3개월 = 최근.
 - 그 6개월에 빠진 달이 있으면 더 이전 기간으로 물러나지 않고 보류한다
@@ -45,6 +45,15 @@ LIMIT_REFERENCE_ONLY = (
     "내 매출은 총매출(현금·배달 포함)이고 비교 데이터는 카드 이용액이라, 참고로만 비교합니다."
 )
 
+# 동네 흐름만 볼 때(trend). 내 매출이 없으므로 고칠 방법 문장이 다르다.
+FIX_TEXT_TREND = {
+    **FIX_TEXT,
+    HOLD_INSUFFICIENT_COMMON_MONTHS: "이 동네·업종 데이터에 최근 연속 6개월이 없습니다. "
+    "다른 동네나 업종을 고릅니다.",
+}
+
+LIMIT_TREND_ONLY = "사장님 매출 없이 동네·업종 흐름만 본 결과입니다. 우리 가게 상황은 알 수 없습니다."
+
 
 def _shift_month(ym, delta):
     """'202105'에서 delta개월 이동한 연월."""
@@ -58,12 +67,19 @@ def _change_pct(prior_sum, recent_sum):
     return pct.quantize(PCT_STEP, rounding=ROUND_HALF_UP)
 
 
-def _hold(period, codes):
+def _hold(period, codes, fix_text=FIX_TEXT):
     return ComparisonResult(
         status=STATUS_HOLD,
         period=period,
-        hold_reasons=[HoldReason(code=c, fix=FIX_TEXT[c]) for c in codes],
+        hold_reasons=[HoldReason(code=c, fix=fix_text[c]) for c in codes],
     )
+
+
+def _window(last):
+    """last를 끝으로 하는 연속 6개월과 그 기간(Period)."""
+    months = [_shift_month(last, d) for d in range(-(WINDOW_MONTHS - 1), 1)]
+    period = Period(prior=(months[0], months[HALF - 1]), recent=(months[HALF], months[-1]))
+    return months, period
 
 
 def compare(my_series, area_series, owner_amount_kind):
@@ -78,9 +94,7 @@ def compare(my_series, area_series, owner_amount_kind):
     if not common:
         return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS])
 
-    last = max(common)
-    months = [_shift_month(last, d) for d in range(-(WINDOW_MONTHS - 1), 1)]
-    period = Period(prior=(months[0], months[HALF - 1]), recent=(months[HALF], months[-1]))
+    months, period = _window(max(common))
 
     if any(m not in common for m in months):
         return _hold(period, [HOLD_INSUFFICIENT_COMMON_MONTHS])
@@ -109,4 +123,35 @@ def compare(my_series, area_series, owner_amount_kind):
     )
     if owner_amount_kind == AMOUNT_KIND_TOTAL:
         result.limits.append(LIMIT_REFERENCE_ONLY)
+    return result
+
+
+def trend(area_series):
+    """동네·업종 시계열만으로 최근 3개월 합 vs 직전 3개월 합 증감률을 낸다(사장님 자료 없음).
+
+    기간은 지역 데이터의 가장 최근 달을 끝으로 하는 연속 6개월. 보류 조건은 compare()와 같다.
+    결과 status는 reference_only(계산됨) 또는 hold. my_change_pct·gap_pp는 항상 None.
+    """
+    if not area_series:
+        return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS], FIX_TEXT_TREND)
+
+    months, period = _window(max(area_series))
+
+    if any(m not in area_series for m in months):
+        return _hold(period, [HOLD_INSUFFICIENT_COMMON_MONTHS], FIX_TEXT_TREND)
+
+    if any(area_series[m] is None for m in months):
+        return _hold(period, [HOLD_TOTAL_UNCERTAIN], FIX_TEXT_TREND)
+
+    area_prior = sum(area_series[m] for m in months[:HALF])
+    area_recent = sum(area_series[m] for m in months[HALF:])
+    if area_prior <= 0:
+        return _hold(period, [HOLD_BASE_AMOUNT_NONPOSITIVE], FIX_TEXT_TREND)
+
+    result = ComparisonResult(
+        status=STATUS_REFERENCE_ONLY,
+        period=period,
+        area_change_pct=_change_pct(area_prior, area_recent),
+    )
+    result.limits.append(LIMIT_TREND_ONLY)
     return result

@@ -23,7 +23,12 @@
 
 ## 쓰는 법 (B·web용)
 
-부르는 함수는 `diagnose()` 하나입니다. 돌려받는 `ComparisonResult`의 `to_dict()`가 docs/02 §2 모양입니다.
+부르는 함수는 `pipeline.py`의 두 개뿐입니다. 돌려받는 `ComparisonResult`의 `to_dict()`가 docs/02 §2 모양입니다.
+
+| 함수 | 언제 | 결과 `status` |
+|---|---|---|
+| `diagnose(owner_csv, area_csv, area, biz_cd, owner_amount_kind, *, is_sample)` | 사장님 매출 CSV가 있을 때 (내 가게 vs 동네) | `comparable` / `reference_only` / `hold` |
+| `area_trend(area_csv, area, biz_cd, *, is_sample)` | 매출 자료가 없거나 "동네·업종 흐름만 보기" | `reference_only` / `hold` (`my_change_pct`·`gap_pp`는 항상 `None`) |
 
 ```python
 from backend.engine.pipeline import diagnose
@@ -36,7 +41,16 @@ except EngineError as e:
     e.code, e.line                   # 오류 코드와 줄 번호 (사용자 문구는 C가 코드별로)
 ```
 
-- `owner_amount_kind`: `"card"`(카드 매출) → `comparable`, `"total"`(총매출) → `reference_only`. 값 이름은 B와 합의 필요.
+```python
+from backend.engine.pipeline import area_trend
+
+result = area_trend(area_csv_path, "샘플동", "S00000", is_sample=True)
+result.to_dict()["area_change_pct"]   # 동네 증감률 (샘플은 5.0)
+```
+
+- `owner_amount_kind`: `"card"`(카드 매출) → `comparable`, `"total"`(총매출) → `reference_only`. 값 이름은 B와 합의함(R02, 11/17).
+- 업종 매핑 복수·지역 경계 불일치·개업/휴업/채널 변경 보류는 엔진이 받지 않습니다. agent가 `diagnose()` 전에 보류로 끝냅니다(R01, 11/17).
+- `area_trend()` 결과에는 "사장님 매출 없이 동네·업종 흐름만 본 결과" 한계 문장이 항상 붙습니다. 결과 모양은 B 확인 필요(R03).
 - `is_sample=True`면 `limits`에 "샘플 기능 검증"이 붙습니다.
 - 지역 파일은 월 합계 형식입니다. 가짜 값은 `backend/data/sample_area_series.csv`, 허브 실데이터는 아래 `prepare_hub`로 만듭니다.
 - 동네 이름은 `"시도명 읍면동명"`(예: `"제주시 연동"`)입니다. 제주시·서귀포시 월평동이 따로 있습니다(SH-011).
@@ -67,6 +81,6 @@ python -m unittest discover -s backend/tests -t .
 
 ## 할 일
 
-1. 정제 데이터로 비교 한 건(정상)과 보류 한 건(4월 누락)을 끝까지 돌린다. (11/16)
-2. 비교 규칙, 제주 전체 추세 기준선, 반출 검사를 만든다. (11/17)
-3. 삭제 검증(원본·임시·결과·캐시)을 확인한다. (11/18)
+1. ~~정제 데이터로 비교 한 건(정상)과 보류 한 건(4월 누락)을 끝까지 돌린다. (11/16)~~ 됨 (PR #4, 서버 경유는 PR #8)
+2. 비교 규칙(됨), 동네 흐름 `area_trend()`(됨), 제주 전체 추세 기준선(허브 1048번 데이터 필요), 반출 검사(BE-004 결정 후). (11/17)
+3. 삭제 검증(원본·임시·결과·캐시)을 확인한다. 서버 쪽은 PR #8에서 됨. (11/18)
