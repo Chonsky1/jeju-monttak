@@ -11,7 +11,7 @@
   // ── 상태 ──
   let st;
   function reset() {
-    st = { isSample: false, answers: {}, history: [], file: null };
+    st = { isSample: false, answers: {}, history: [], file: null, unsavedReport: false };
     showChrome(null);
   }
 
@@ -32,6 +32,7 @@
     return el("button", { type: "button", class: "btn " + (cls || "btn-outline-primary"), onclick }, label);
   }
   function show(title, ...body) {
+    st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
     screen.replaceChildren(el("h2", { tabindex: "-1" }, title), ...body);
     screen.querySelector("h2").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
   }
@@ -55,7 +56,10 @@
       el("div", { class: "choice-list my-4" },
         btn("샘플로 먼저 해 보기", () => { st.isSample = true; nextStep(); }, "btn-primary"),
         btn("내 매출 파일로 하기", () => nextStep())),
-      el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."));
+      el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
+      // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
+      el("p", { class: "small text-end mt-5 mb-0" },
+        el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
   }
 
   // ── 다음 단계 고르기 ──
@@ -71,6 +75,7 @@
       answers: M.questions.filter((x) => a[x.question_id])
         .map((x) => ({ question_id: x.question_id, question: x.short, label: a[x.question_id].label })),
       plan_summary: M.plan_summary[a.q_amount_kind.value],
+      plan_why: M.plan_why[a.q_amount_kind.value],
     });
   }
 
@@ -146,6 +151,7 @@
   // ── 4. 확인 (kind=confirm) ──
   function confirmScreen(step) {
     showChrome(step.made_by);
+    st.agent = { answers: step.answers, plan_why: step.plan_why, made_by: step.made_by };  // 결과·보고서의 "Agent가 확인한 것"
     show("이렇게 이해했어요.",
       el("div", { class: "mb-4" }, ...step.answers.map((a) => el("div", { class: "answer-row" },
         el("span", { class: "name" }, a.question),
@@ -196,7 +202,17 @@
     return el("div", { class: "card card-body my-3" }, ...parts);
   }
 
-  const STATUS_LABEL = { comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
+  // "Agent가 확인한 것" 줄 목록 (F7 5번 칸). 화면과 png가 같은 글을 쓴다
+  function agentLines(agent) {
+    if (!agent) return [];
+    const lines = agent.answers.filter((a) => !["q_area", "q_biz"].includes(a.question_id))
+      .map((a) => `${a.question}: ${a.label}`);
+    if (agent.plan_why) lines.push(`비교 방법: ${agent.plan_why}`);
+    lines.push(agent.made_by === "llm" ? "진행: AI가 질문과 비교 방법을 골랐어요" : "진행: AI 도움 없이 기본 질문으로 진행했어요");
+    return lines;
+  }
+
+  const STATUS_LABEL ={ comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
   function pct(v, unit) {
     if (v === null || v === undefined) return "-";
     return (Number(v) > 0 ? "+" : "") + v + unit;  // 값은 서버 그대로, 부호만 붙인다
@@ -206,8 +222,24 @@
   function resultScreen(step) {
     showChrome(step.made_by);
     const r = step.result;
+    const allowed = window.REPORT.canSave(r);
+    const note = el("p", { class: "small mt-3", role: "status" });
+    const saveBtn = el("button", { type: "button", class: "btn btn-primary", disabled: !allowed }, "보고서 그림으로 저장(png)");
+    saveBtn.addEventListener("click", async () => {
+      try {
+        await window.REPORT.save({ result: r, sentences: step.sentences, isSample: st.isSample,
+          areaLabel: st.answers.q_area.label, bizLabel: st.answers.q_biz.label, agentLines: agentLines(st.agent) });
+        st.unsavedReport = false;
+        // F7 규칙 6 안 1(팀 확인 필요): 저장한 png는 프로그램이 지울 수 없어 안내한다
+        note.textContent = "보고서를 다운로드 폴더에 저장했어요. 센터 밖으로 가져가려면 반출 신청이 필요해요. 다 쓰신 뒤에는 파일을 지워 주세요.";
+      } catch (e) {
+        note.textContent = "보고서를 저장하지 못했어요. 다시 눌러 주세요.";
+      }
+    });
     show("진단 결과",
       el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
+      el("div", { class: "card card-body mt-3" }, el("strong", {}, "Agent가 확인한 것"),
+        el("ul", { class: "mb-0" }, ...agentLines(st.agent).map((t) => el("li", {}, t)))),
       evidence(r),  // 근거·한계를 숫자보다 먼저(D3)
       el("div", { class: "numbers my-4" },
         el("div", {}, el("div", { class: "num" }, pct(r.my_change_pct, "%")), el("div", { class: "label" }, "내 가게")),
@@ -215,8 +247,10 @@
         el("div", {}, el("div", { class: "num" }, pct(r.gap_pp, "%p")), el("div", { class: "label" }, "차이"))),
       ...step.sentences.map((s) => el("p", {}, s)),
       el("div", { class: "d-flex flex-wrap gap-2 mt-4" },
-        el("button", { type: "button", class: "btn btn-primary", disabled: true }, "보고서 그림으로 저장(png) — 준비 중"),
-        el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")));
+        saveBtn,
+        el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")),
+      note);
+    st.unsavedReport = allowed;
   }
 
   // ── 7. 보류 (kind=hold) ──
@@ -275,7 +309,10 @@
 
   // ── 끝내기: 이번 실행 데이터 삭제 ──
   document.getElementById("end-btn").addEventListener("click", async () => {
-    if (!confirm("이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?")) return;
+    const ask = st.unsavedReport
+      ? "보고서를 저장하지 않았어요. 그래도 끝낼까요? (올린 파일과 결과가 지워집니다)"
+      : "이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?";
+    if (!confirm(ask)) return;
     try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
     startScreen();
   });

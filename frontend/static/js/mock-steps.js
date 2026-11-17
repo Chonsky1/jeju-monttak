@@ -42,6 +42,11 @@ window.MOCK = {
   ],
   // R11 기본안: 고치면 그 질문과 딸린 질문을 다시 묻는다
   dependents: { q_purpose: ["q_amount_kind", "q_changes"], q_amount_kind: ["q_changes"] },
+  // 계획을 고른 이유 (backend/agent/fallback/plans.json의 why). 숫자 없음
+  plan_why: {
+    card: "카드 매출 자료가 있어 동네 카드 이용액과 같은 기준으로 비교할 수 있음",
+    total: "전체 매출과 카드 이용액은 기준이 달라 참고로만 비교함",
+  },
   plan_summary: {
     card: ["답을 다시 확인합니다.", "내 가게 카드 매출과 동네 카드 이용액을 같은 기준으로 비교합니다."],
     total: ["답을 다시 확인합니다.", "내 가게 전체 매출과 동네 카드 이용액을 비교합니다. 기준이 달라 '참고로만' 보여 드려요."],
