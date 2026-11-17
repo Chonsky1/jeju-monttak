@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>가게 건강검진</title>
+  <title>몬딱가게</title>
   <!-- 외부 URL·CDN 금지: 모든 파일은 frontend/static/ -->
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/checkup.css' %}">
+  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261118-3">
 </head>
 <body>
   <header class="topbar border-bottom">
     <div class="container d-flex align-items-center gap-2 py-2">
-      <strong class="brand fs-4 me-auto">가게 건강검진</strong>
+      <div class="brand me-auto"><strong>몬딱가게<span class="brand-dot">.</span></strong><span class="brand-caption">제주 가게의 흐름을 살피다</span></div>
       <span id="sample-badge" class="badge text-bg-warning fs-6" hidden>샘플 기능 검증</span>
       <button id="end-btn" type="button" class="btn btn-outline-secondary text-nowrap">끝내기</button>
     </div>
@@ -28,9 +28,10 @@
     <!-- 화면 영역: checkup.js가 단계마다 내용을 바꾼다 -->
     <section id="screen" aria-live="polite"></section>
   </main>
+  <footer class="site-footer container"><span>제주의 일상, 가게의 내일.</span><span>제주 해안을 표현한 AI 생성 배경 · 몬딱가게</span></footer>
 
-  <script src="{% static 'js/mock-steps.js' %}"></script>
+  <script src="{% static 'js/mock-steps.js' %}?v=20261118-2"></script>
   <script src="{% static 'js/report.js' %}"></script>
-  <script src="{% static 'js/checkup.js' %}"></script>
+  <script src="{% static 'js/checkup.js' %}?v=20261118-3"></script>
 </body>
 </html>

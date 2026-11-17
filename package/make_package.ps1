@@ -4,12 +4,12 @@
   사용법 (레포 루트에서):
     powershell -ExecutionPolicy Bypass -File package\make_package.ps1 -PythonZip <python-3.12.9-embed-amd64.zip 경로> [-Zip]
 
-  결과: build\가게건강검진\ (git에 올라가지 않음). -Zip이면 build\가게건강검진.zip 도 만든다.
+  결과: build\몬딱가게\ (git에 올라가지 않음). -Zip이면 build\몬딱가게.zip 도 만든다.
   이 파일은 UTF-8(BOM)으로 저장한다(Windows PowerShell 5.1이 한글을 읽도록).
 #>
 param(
     [Parameter(Mandatory = $true)][string]$PythonZip,
-    [string]$OutName = "가게건강검진",
+    [string]$OutName = "몬딱가게",
     [switch]$Zip
 )
 $ErrorActionPreference = "Stop"

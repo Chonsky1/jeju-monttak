@@ -6,5 +6,5 @@ class WebConfig(AppConfig):
 
     name = "backend.web"
     label = "web"
-    verbose_name = "가게 건강검진"
+    verbose_name = "몬딱가게"
     default_auto_field = "django.db.models.BigAutoField"

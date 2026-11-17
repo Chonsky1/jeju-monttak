@@ -18,7 +18,7 @@ class SkeletonTest(SimpleTestCase):
     def test_index_page_opens(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "가게 건강검진")
+        self.assertContains(response, "몬딱가게")
 
     def test_safe_defaults(self):
         # 센터·심사 실행 경로의 기본값: DEBUG 꺼짐, 이 PC 안에서만 접속

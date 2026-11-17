@@ -36,7 +36,7 @@ def open_when_ready(url, port, tries=50):
 if __name__ == "__main__":
     port = free_port()
     url = f"http://{HOST}:{port}/"
-    print(f"가게 건강검진이 켜졌습니다: {url}")
+    print(f"몬딱가게가 켜졌습니다: {url}")
     print("브라우저가 열리지 않으면 위 주소를 Chrome이나 Edge에 붙여 넣어 주세요.")
     print("이 창을 닫으면 프로그램이 꺼집니다.")
     threading.Thread(target=open_when_ready, args=(url, port), daemon=True).start()
