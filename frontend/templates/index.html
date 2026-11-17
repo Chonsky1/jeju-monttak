@@ -1,13 +1,31 @@
-<!doctype html>
+{% load static %}<!doctype html>
 <html lang="ko">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>가게 건강검진</title>
+  <!-- 외부 URL·CDN 금지: 모든 파일은 frontend/static/ -->
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/checkup.css' %}">
 </head>
 <body>
-  <!-- 임시 화면(A, 서버 뼈대 확인용). C가 Bootstrap 화면으로 바꾼다. 외부 URL·CDN 금지. -->
-  <h1>가게 건강검진</h1>
-  <p>서버가 켜졌습니다. (임시 화면)</p>
+  <header class="topbar border-bottom">
+    <div class="container d-flex align-items-center gap-2 py-2">
+      <strong class="fs-4 me-auto">가게 건강검진</strong>
+      <span id="sample-badge" class="badge text-bg-warning fs-6" hidden>샘플 기능 검증</span>
+      <button id="end-btn" type="button" class="btn btn-outline-secondary">끝내기</button>
+    </div>
+    <div id="ai-notice" class="container small text-secondary pb-2" hidden>
+      ⓘ 지금은 AI 도움 없이 기본 질문으로 진행합니다. 진단 숫자는 똑같이 계산됩니다.
+    </div>
+  </header>
+
+  <main class="container py-4">
+    <!-- 화면 영역: checkup.js가 단계마다 내용을 바꾼다 -->
+    <section id="screen" aria-live="polite"></section>
+  </main>
+
+  <script src="{% static 'js/mock-steps.js' %}"></script>
+  <script src="{% static 'js/checkup.js' %}"></script>
 </body>
 </html>

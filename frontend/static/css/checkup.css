@@ -1,0 +1,22 @@
+/* 사장님 화면: 큰 글씨, 큰 버튼 (화면_설계.md 2절) */
+body { font-size: 18px; font-family: "Malgun Gothic", "맑은 고딕", sans-serif; background: #f8f9fa; }
+.topbar { background: #fff; }
+#screen { max-width: 720px; margin: 0 auto; }
+#screen h2 { font-size: 1.6rem; margin-bottom: 1rem; }
+#screen h2:focus { outline: none; }
+
+.choice-list { display: grid; gap: .6rem; }
+.choice-list .btn { font-size: 1.1rem; padding: .9rem 1rem; text-align: left; }
+
+.answer-row { display: flex; align-items: center; gap: 1rem; padding: .6rem 0; border-bottom: 1px solid #dee2e6; }
+.answer-row .name { width: 7rem; color: #6c757d; }
+.answer-row .value { flex: 1; font-weight: 600; }
+
+.status { display: inline-block; font-size: 1.2rem; padding: .3rem .9rem; border-radius: 999px; font-weight: 700; }
+.status-comparable { background: #d1e7dd; color: #0f5132; }
+.status-reference_only { background: #fff3cd; color: #664d03; }
+.status-hold { background: #e2e3e5; color: #41464b; }
+
+.numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; text-align: center; }
+.numbers .num { font-size: 1.8rem; font-weight: 700; }
+.numbers .label { color: #6c757d; }
