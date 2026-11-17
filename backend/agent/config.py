@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Callable, Optional
 
 DEFAULT_PROVIDER = "gemini"
-DEFAULT_TIMEOUT_SEC = 8.0  # BE-011 제안값, 팀 확인 필요
+DEFAULT_TIMEOUT_SEC = 5.0  # BE-011: 11/17 실측(gemini-3.1-flash-lite, 실데이터 흐름 155건) 중앙 1.5초·상위 5% 2.3~4.1초·최대 8.6초 → 약 99% 포함
 DEFAULT_MAX_CALLS = 8  # 질문 최대 6 + 계획 1 + 여유 1, 팀 확인 필요
 
 
