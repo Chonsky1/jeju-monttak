@@ -96,6 +96,7 @@ def execute(plan, session, owner_csv_path, area_csv_path, is_sample):
             sentences = report_text.render(result)
             trace.add(session, "tool", tool="make_report")
         elif tool == "offer_card":
-            card_offer = bool(result.sources) and all(s["name"] == SOURCE_PUBLIC for s in result.sources)
+            # name은 화면용 이름이라 코드 필드 source로 본다(SH-014). source가 없으면 저장 제안 안 함
+            card_offer = bool(result.sources) and all(s.get("source") == SOURCE_PUBLIC for s in result.sources)
             trace.add(session, "tool", tool="offer_card", skipped_reason=None if card_offer else "not_public_source")
     return _result("result", plan, session, comparison=result.to_dict(), sentences=sentences, card_offer=card_offer)
