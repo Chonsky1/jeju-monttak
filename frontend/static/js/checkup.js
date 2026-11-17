@@ -11,7 +11,7 @@
   // ── 상태 ──
   let st;
   function reset() {
-    st = { isSample: false, answers: {}, history: [], file: null };
+    st = { isSample: false, answers: {}, history: [], file: null, unsavedReport: false };
     showChrome(null);
   }
 
@@ -32,6 +32,7 @@
     return el("button", { type: "button", class: "btn " + (cls || "btn-outline-primary"), onclick }, label);
   }
   function show(title, ...body) {
+    st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
     screen.replaceChildren(el("h2", { tabindex: "-1" }, title), ...body);
     screen.querySelector("h2").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
   }
@@ -206,6 +207,20 @@
   function resultScreen(step) {
     showChrome(step.made_by);
     const r = step.result;
+    const allowed = window.REPORT.canSave(r);
+    const note = el("p", { class: "small mt-3", role: "status" });
+    const saveBtn = el("button", { type: "button", class: "btn btn-primary", disabled: !allowed }, "보고서 그림으로 저장(png)");
+    saveBtn.addEventListener("click", async () => {
+      try {
+        await window.REPORT.save({ result: r, sentences: step.sentences, isSample: st.isSample,
+          areaLabel: st.answers.q_area.label, bizLabel: st.answers.q_biz.label });
+        st.unsavedReport = false;
+        // F7 규칙 6 안 1(팀 확인 필요): 저장한 png는 프로그램이 지울 수 없어 안내한다
+        note.textContent = "보고서를 다운로드 폴더에 저장했어요. 센터 밖으로 가져가려면 반출 신청이 필요해요. 다 쓰신 뒤에는 파일을 지워 주세요.";
+      } catch (e) {
+        note.textContent = "보고서를 저장하지 못했어요. 다시 눌러 주세요.";
+      }
+    });
     show("진단 결과",
       el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
       evidence(r),  // 근거·한계를 숫자보다 먼저(D3)
@@ -215,8 +230,10 @@
         el("div", {}, el("div", { class: "num" }, pct(r.gap_pp, "%p")), el("div", { class: "label" }, "차이"))),
       ...step.sentences.map((s) => el("p", {}, s)),
       el("div", { class: "d-flex flex-wrap gap-2 mt-4" },
-        el("button", { type: "button", class: "btn btn-primary", disabled: true }, "보고서 그림으로 저장(png) — 준비 중"),
-        el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")));
+        saveBtn,
+        el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")),
+      note);
+    st.unsavedReport = allowed;
   }
 
   // ── 7. 보류 (kind=hold) ──
@@ -275,7 +292,10 @@
 
   // ── 끝내기: 이번 실행 데이터 삭제 ──
   document.getElementById("end-btn").addEventListener("click", async () => {
-    if (!confirm("이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?")) return;
+    const ask = st.unsavedReport
+      ? "보고서를 저장하지 않았어요. 그래도 끝낼까요? (올린 파일과 결과가 지워집니다)"
+      : "이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?";
+    if (!confirm(ask)) return;
     try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
     startScreen();
   });
