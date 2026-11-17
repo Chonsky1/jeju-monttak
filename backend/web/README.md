@@ -1,6 +1,6 @@
-# backend/web/ — Django 서버 (담당: 팀 확인 필요, SH-009)
+# backend/web/ — Django 서버 (담당: A, SH-009)
 
-화면 요청을 받아 엔진·Agent를 부르고, 결과를 템플릿에 넘기는 Django 프로젝트입니다. 상세는 `docs/00` 16절.
+화면 요청을 받아 엔진·Agent를 부르고, 결과를 화면에 넘기는 Django 프로젝트입니다. 상세는 `docs/00` 16절.
 
 ## 맡는 일
 
@@ -8,7 +8,7 @@
 |---|---|
 | 주소·화면 연결 | 업로드 → 질문 → 점검 → 결과 화면의 urls·views |
 | 엔진·Agent 호출 | `backend/engine/`·`agent/`·`cards/`의 함수를 불러 결과를 받음 |
-| 저장 | SQLite. 동네 카드, 운영자 설정(삭제 ON/OFF, 외부 AI 스위치), 실행 기록 |
+| 저장 | SQLite(`runtime/db.sqlite3`). 동네 카드, 운영자 설정(삭제 ON/OFF, 외부 AI 스위치), 실행 기록 |
 | 운영자 기능 | Django admin. 삭제 OFF·외부 AI 끄기는 운영자만 |
 | 실행 | waitress, `DEBUG=False`, whitenoise로 정적 파일 서빙, `127.0.0.1`만 |
 
@@ -16,7 +16,54 @@
 
 - Django를 import하는 곳은 이 폴더뿐입니다. `engine/`·`agent/`·`cards/`는 순수 Python이고, 이 폴더가 그것들을 불러 씁니다.
 - 템플릿 경로는 `frontend/templates/`, 정적 파일 경로는 `frontend/static/`으로 settings에서 지정합니다.
-- 모델·마이그레이션은 이 폴더 담당자 한 명만 만듭니다. 다른 사람은 PR 설명에 요청만 적습니다.
+- 모델·마이그레이션은 이 폴더 담당자(A) 한 명만 만듭니다. 다른 사람은 PR 설명에 요청만 적습니다.
 - 작업 데이터는 실행 ID별 임시 폴더에 두고, 세션에는 실행 ID만 둡니다. 삭제 대상은 `docs/00` 16-4.
-- 확장 모듈이 든 패키지를 쓰지 않습니다. 실행용 패키지는 Django, whitenoise, waitress와 그 순수 Python 하위 의존성뿐입니다.
-- 오류 화면·로그에 업로드 데이터 값이나 원본 행을 남기지 않습니다.
+- 확장 모듈이 든 패키지를 쓰지 않습니다. 실행용 패키지는 레포 루트 `requirements.txt`뿐입니다.
+- 오류 화면·응답·로그에 업로드 데이터 값, 원본 행, 원래 파일명을 남기지 않습니다. 오류는 코드와 줄 번호만.
+
+## 파일
+
+| 파일 | 하는 일 |
+|---|---|
+| `settings.py` | 설정. DEBUG 기본 꺼짐(개발 때만 `JEJU_DEV=1`), 실행 중 생기는 파일은 전부 `runtime/`(git 제외) |
+| `urls.py` | 주소 목록 |
+| `views.py` | 요청 처리. 엔진과 Django를 잇는 유일한 곳 |
+| `cleanup.py` | 작업 데이터 삭제 |
+| `management/commands/clear_work.py` | 서버 켜기 전 청소 명령 |
+| `wsgi.py` | waitress 입구 |
+
+## 주소 (화면 JS용)
+
+POST는 모두 `X-CSRFToken` 헤더가 필요합니다. 값은 첫 화면(`/`)이 주는 `csrftoken` 쿠키에서 읽습니다.
+
+| 주소 | 방식 | 보내는 것 | 돌려주는 것 |
+|---|---|---|---|
+| `/` | GET | | 첫 화면 + `csrftoken` 쿠키 |
+| `/api/diagnose` | POST (multipart) | `owner_file`(CSV, 1MB 이하), `area`, `biz_cd`, `owner_amount_kind`(`card`·`total`) | 성공: `{"run_id", "result"}` (`result`는 docs/02 §2) / 오류(400): `{"run_id": null, "error": {"code", "line"}}` |
+| `/api/end` | POST | | `{"deleted_runs": n}`. 이 세션의 실행 폴더를 지우고 세션을 비움 |
+
+- 오류 코드: 엔진 코드(`backend/engine/errors.py`) + web 코드 `NO_FILE`·`NOT_CSV`·`FILE_TOO_LARGE`·`BAD_CHOICE`·`AREA_DATA_NOT_READY`. 사용자 문구는 C가 코드별로 씁니다.
+- `area="샘플동"`, `biz_cd="S00000"`이면 샘플 지역 파일을 쓰고 결과 `limits`에 "샘플 기능 검증"이 붙습니다. 실제 동네는 `backend/data/hub_area_series.csv`(BE-002 결정 후 생성)가 있어야 합니다.
+- Agent 되물음 단계(docs/02 §5 Step)를 주고받는 주소는 B와 연결할 때 추가합니다.
+
+## 개발할 때 실행
+
+레포 루트에서 실행합니다.
+
+```
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python manage.py migrate
+.venv\Scripts\python manage.py clear_work
+.venv\Scripts\waitress-serve --host=127.0.0.1 --port=8000 backend.web.wsgi:application
+```
+
+브라우저에서 `http://127.0.0.1:8000/`을 엽니다. 개발 중 자세한 오류 화면이 필요하면 `set JEJU_DEV=1` 뒤 `python manage.py runserver`(센터·심사 실행 경로에는 넣지 않음).
+
+## 테스트
+
+```
+.venv\Scripts\python manage.py test backend.tests
+```
+
+엔진 테스트와 서버 테스트가 함께 돕니다. Django가 없는 환경에서 `python -m unittest discover -s backend/tests -t .`로 돌리면 서버 테스트만 건너뜁니다.
