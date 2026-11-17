@@ -56,7 +56,10 @@
       el("div", { class: "choice-list my-4" },
         btn("샘플로 먼저 해 보기", () => { st.isSample = true; nextStep(); }, "btn-primary"),
         btn("내 매출 파일로 하기", () => nextStep())),
-      el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."));
+      el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
+      // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
+      el("p", { class: "small text-end mt-5 mb-0" },
+        el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
   }
 
   // ── 다음 단계 고르기 ──
