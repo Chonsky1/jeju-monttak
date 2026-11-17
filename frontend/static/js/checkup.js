@@ -72,14 +72,19 @@
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
         el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
+    // 시안 C: 왼쪽 글·버튼·3단계 안내, 오른쪽 섬 그림(index.html의 template)
     screen.classList.add("welcome");
     const copy = el("div", { class: "welcome-copy" });
     while (screen.firstChild) copy.append(screen.firstChild);
     const guide = el("div", { class: "welcome-guide" },
-      el("div", {}, el("span", {}, "01 / 확인"), el("h3", {}, "가게 이야기부터"), el("p", {}, "동네와 업종, 매출 기준을 하나씩 확인해요.")),
-      el("div", {}, el("span", {}, "02 / 비교"), el("h3", {}, "같은 기준으로"), el("p", {}, "비교할 수 있는 자료인지 먼저 살펴봐요.")),
-      el("div", {}, el("span", {}, "03 / 정리"), el("h3", {}, "한 장으로 명확하게"), el("p", {}, "결과의 근거와 한계, 다음 할 일을 확인해요.")));
-    screen.append(copy, guide);
+      el("div", {}, el("h3", {}, "확인"), el("p", {}, "동네·업종·매출 기준을 하나씩")),
+      el("div", {}, el("h3", {}, "비교"), el("p", {}, "같은 기준인지 먼저 살펴봐요")),
+      el("div", {}, el("h3", {}, "정리"), el("p", {}, "근거와 한계를 한 장에")));
+    copy.querySelector(".welcome-preparation").after(guide);
+    const art = el("div", { class: "welcome-art" });
+    const tpl = document.getElementById("island-art");
+    if (tpl) art.append(tpl.content.cloneNode(true));
+    screen.append(copy, art);
     copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
   }
 
