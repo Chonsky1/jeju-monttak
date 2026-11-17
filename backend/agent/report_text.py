@@ -1,0 +1,66 @@
+"""G8. 결과·보류 문장 (로컬 템플릿, BE-015 기본안).
+
+입력은 export_check를 거친 ComparisonResult다. 새 숫자를 계산하지 않는다(부호·단위 붙이기만).
+LLM 문장(text·why) 검사 함수 safe_text()도 여기 둔다. 금지 표현 목록은 fallback/banned_phrases.json 하나다.
+"""
+
+import re
+
+from ..engine.contracts import STATUS_COMPARABLE, STATUS_REFERENCE_ONLY
+from . import slots
+
+DIGITS = re.compile(r"[0-9０-９]")  # 아스키·전각 숫자. 한글 수사("삼 개월")는 못 막는다(길이 제한으로 위험을 줄임)
+
+REFERENCE_FIRST = "참고로만 보세요. 내 매출과 비교 데이터의 기준이 달라요."
+LIMIT_CHANGES_UNKNOWN = "최근 가게 변화 여부를 확인하지 못했어요."
+NOT_EXPORTABLE = "반출 검사를 통과하지 못해 숫자를 보여 드릴 수 없어요."
+
+
+def banned_phrases():
+    return slots.load("fallback/banned_phrases.json")["phrases"]
+
+
+def has_banned(text):
+    return any(p in text for p in banned_phrases())
+
+
+def safe_text(text, max_len):
+    """LLM 문장을 써도 되는지: 문자열, 비어 있지 않음, 길이 이하, 숫자 없음, 금지 표현 없음."""
+    return (
+        isinstance(text, str)
+        and 0 < len(text.strip()) <= max_len
+        and not DIGITS.search(text)
+        and not has_banned(text)
+    )
+
+
+def _ym(ym):
+    return f"{ym[:4]}-{ym[4:]}"
+
+
+def _pct(value):
+    return f"{value:+.1f}"
+
+
+def render(result):
+    """비교 결과(comparable·reference_only)를 보고서 문장 목록으로. 반출 검사를 못 지나면 숫자 문장을 만들지 않는다."""
+    if result.status not in (STATUS_COMPARABLE, STATUS_REFERENCE_ONLY):
+        return []
+    sentences = []
+    if result.status == STATUS_REFERENCE_ONLY:
+        sentences.append(REFERENCE_FIRST)
+    if result.export_check is not None and result.export_check.passed:
+        p = result.period
+        sentences.append(
+            f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}"
+        )
+        sentences.append(
+            f"최근 3개월(내 가게) {_pct(result.my_change_pct)}%, "
+            f"같은 동네·업종 {_pct(result.area_change_pct)}%, 차이 {_pct(result.gap_pp)}%p"
+        )
+    else:
+        sentences.append(NOT_EXPORTABLE)
+    sentences.extend(result.limits)
+    for s in result.sources:
+        sentences.append(f"출처: {s['name']} ({s['period']}, 단위 {s['unit']})")
+    return sentences

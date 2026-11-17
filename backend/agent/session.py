@@ -1,0 +1,248 @@
+"""web이 부르는 입구 4개: start · answer · run · rerun (G1~G3).
+
+agent는 상태를 메모리에 들고 있지 않는다. AgentSession을 to_dict()로 web에 돌려주고,
+web이 runs/<run_id>/session.json에 두었다가 from_dict()로 다시 넘긴다(삭제 대상이 실행 폴더 하나로 모임).
+세션에는 슬롯 값(선택지·사전 값)만 남는다. 매출·고민 원문·기타 입력 원문은 남기지 않는다.
+"""
+
+import uuid
+from dataclasses import asdict, dataclass, field
+
+from . import clarify, plan as plan_mod, run as run_mod, slots, trace
+
+
+@dataclass
+class AgentSession:
+    run_id: str
+    concern_type: str
+    slots: dict = field(default_factory=dict)
+    slot_state: dict = field(default_factory=lambda: {n: slots.EMPTY for n in slots.SLOT_NAMES})
+    hold_codes: dict = field(default_factory=dict)  # 슬롯 → agent 보류 코드
+    asked: list = field(default_factory=list)  # 답을 받은 질문 id(순서대로)
+    misses: dict = field(default_factory=dict)  # 질문 id → 맞지 않은 기타 입력 횟수
+    pending: dict = field(default_factory=dict)  # biz_candidates: 사전 매칭 후보 업종코드
+    current: object = None  # 지금 화면에 나간 질문 id
+    plan: object = None
+    llm_calls: int = 0
+    ai_mode: str = "off"  # "on"이면 외부 AI 사용 설정, "off"면 규칙 기반(R18 안내 문구용)
+    trace: list = field(default_factory=list)
+
+    def to_dict(self):
+        return asdict(self)
+
+    @classmethod
+    def from_dict(cls, data):
+        return cls(**data)
+
+
+@dataclass
+class Step:
+    kind: str  # question | confirm | ready | unsupported
+    question_id: object = None
+    text: str = ""
+    choices: list = field(default_factory=list)  # [{label, value}]
+    extra_choice: object = None  # {label, value} 또는 None
+    allow_other: bool = False
+    made_by: str = "rule"
+    help: object = None
+    plan_summary: object = None  # ready: [str]
+    why: object = None  # ready: str
+    answers: object = None  # ready: [{question_id, question, label}]
+
+    def to_dict(self):
+        return asdict(self)
+
+
+@dataclass
+class AgentResult:
+    kind: str  # result | hold | error
+    plan_id: object = None
+    plan_made_by: object = None
+    comparison: object = None  # ComparisonResult.to_dict() (hold일 때도 같은 모양)
+    sentences: list = field(default_factory=list)
+    hold_guide: list = field(default_factory=list)  # [{code, action, text, question_id}]
+    card_offer: bool = False
+    error_code: object = None
+    trace: list = field(default_factory=list)
+
+    def to_dict(self):
+        return asdict(self)
+
+
+def _supported(concern_type):
+    return any(
+        c["value"] == concern_type and c.get("supported")
+        for c in slots.load("schemas/slots.json")["concern_types"]
+    )
+
+
+def _all_answered(session):
+    if session.pending.get("biz_candidates"):
+        return False
+    return all(session.slot_state[n] != slots.EMPTY for n in slots.required_slots(session.slots))
+
+
+def _answers(session):
+    qs = slots.questions()
+    out = []
+    for qid in session.asked:
+        slot = qs[qid]["slot"]
+        if session.slot_state.get(slot) == slots.HOLD:
+            label = qs[qid]["extra_choice"]["label"]
+        else:
+            label = slots.label_of(qid, session.slots.get(slot))
+        out.append({"question_id": qid, "question": qs[qid]["text"], "label": label})
+    return out
+
+
+def _next(session, config):
+    """다음 질문 Step, 또는 다 찼으면 계획을 고른 뒤 ready Step."""
+    step = clarify.next_question(session, config) if not _all_answered(session) else None
+    if step is not None:
+        return step
+    session.current = None
+    chosen = plan_mod.choose_plan(session, config)
+    if chosen is None:
+        text = slots.load("fallback/questions.json")["unsupported_no_data"]["text"]
+        return Step(kind="unsupported", text=text)
+    session.plan = chosen
+    return Step(
+        kind="ready",
+        text="이렇게 이해했어요. 아래 순서로 진단할게요.",
+        made_by=chosen["made_by"],
+        plan_summary=plan_mod.summary(chosen),
+        why=chosen["why"],
+        answers=_answers(session),
+    )
+
+
+def start(concern_type, config, run_id=None):
+    """G1. 새 세션과 첫 Step."""
+    session = AgentSession(run_id=run_id or uuid.uuid4().hex, concern_type=concern_type)
+    session.ai_mode = "on" if config.ai_on else "off"
+    if not _supported(concern_type):
+        trace.add(session, "start", status="unsupported")
+        text = slots.load("fallback/questions.json")["unsupported_concern"]["text"]
+        return session, Step(kind="unsupported", text=text)
+    trace.add(session, "start", status="ok")
+    return session, _next(session, config)
+
+
+def _mark_asked(session, qid):
+    if qid not in session.asked:
+        session.asked.append(qid)
+
+
+def _fill(session, slot, value, qid):
+    session.slots[slot] = value
+    session.slot_state[slot] = slots.FILLED
+    session.hold_codes.pop(slot, None)
+    _mark_asked(session, qid)
+
+
+def _hold(session, slot, code, qid):
+    session.slots[slot] = None
+    session.slot_state[slot] = slots.HOLD
+    session.hold_codes[slot] = code
+    session.pending.pop("biz_candidates", None)
+    _mark_asked(session, qid)
+
+
+def _miss(session, qid, slot):
+    """맞는 값이 없을 때. 같은 질문 최대 2번(max_asks), 넘으면 extra_choice와 같게 hold."""
+    session.misses[qid] = session.misses.get(qid, 0) + 1
+    max_asks = slots.load("fallback/questions.json")["max_asks"]
+    if session.misses[qid] >= max_asks:
+        extra = slots.questions()[qid]["extra_choice"]
+        _hold(session, slot, extra["sets_agent_hold"], qid)
+
+
+def answer(session, question_id, config, value=None, other_text=None):
+    """G2. 선택지 값(value) 또는 기타 입력(other_text) 하나를 받는다. 형식이 틀리면 ValueError.
+
+    other_text는 사전 매칭에만 쓰고 이 함수가 끝나면 버린다. 세션·trace·외부 AI 어디에도 남기지 않는다.
+    """
+    if session.current is None or question_id != session.current:
+        raise ValueError("지금 묻는 질문이 아님")
+    if (value is None) == (other_text is None):
+        raise ValueError("value와 other_text 중 하나만")
+
+    qs = slots.questions()
+    if question_id == "q_biz_confirm":
+        candidate = session.pending["biz_candidates"][0]
+        if value == "yes":
+            session.pending.pop("biz_candidates")
+            _fill(session, "biz_cd", candidate, "q_biz")
+        elif value == "no":
+            session.pending.pop("biz_candidates")
+            _miss(session, "q_biz", "biz_cd")
+        else:
+            raise ValueError("yes 또는 no")
+        return session, _next(session, config)
+
+    q = qs[question_id]
+    slot = q["slot"]
+    extra = q.get("extra_choice")
+
+    if value is not None:
+        if extra and value == extra["value"]:
+            _hold(session, slot, extra["sets_agent_hold"], question_id)
+        elif value in {c["value"] for c in slots.choices_for(
+                question_id, config.sample_mode, session.pending.get("biz_candidates", ()))}:
+            session.pending.pop("biz_candidates", None)
+            _fill(session, slot, value, question_id)
+        else:
+            raise ValueError("선택지에 없는 값")
+        return session, _next(session, config)
+
+    if not q.get("allow_other"):
+        raise ValueError("기타 입력을 받지 않는 질문")
+    found = slots.match("area" if slot == "area" else "biz", other_text, config.sample_mode)
+    other_text = None  # 매칭 뒤 버린다
+    if slot == "area" and len(found) == 1:
+        _fill(session, "area", found[0], question_id)
+    elif slot == "biz_cd" and found:
+        session.pending["biz_candidates"] = found  # 1개면 확인, 2개 이상이면 q_biz_pick
+        _mark_asked(session, question_id)
+    else:
+        _miss(session, question_id, slot)
+    return session, _next(session, config)
+
+
+def run(session, owner_csv_path, area_csv_path, is_sample, config):
+    """G3. 계획 실행. web이 정한 실행 폴더 안 경로를 받는다. session은 trace가 늘어난 채로 web이 다시 저장한다."""
+    if session.plan is None:
+        raise ValueError("계획이 없음. 질문을 먼저 끝내야 함")
+    return run_mod.execute(session.plan, session, owner_csv_path, area_csv_path, is_sample)
+
+
+def rerun(session, change, config, owner_csv_path=None, area_csv_path=None, is_sample=False):
+    """G3 재실행(SH-003 기본안, R11).
+
+    {"kind": "reupload"}: 답은 그대로 두고 diagnose()부터 → AgentResult
+    {"kind": "reask", "question_id": ...}: 그 질문과 딸린 질문을 비우고 계획을 초기화 → 다음 Step
+    진단 전 "고칠래요"도 reask를 쓴다.
+    """
+    kind = change.get("kind")
+    if kind == "reupload":
+        trace.add(session, "rerun", change="reupload")
+        return run(session, owner_csv_path, area_csv_path, is_sample, config)
+    if kind != "reask":
+        raise ValueError("change.kind는 reupload 또는 reask")
+
+    qid = "q_biz" if change.get("question_id") == "q_biz_pick" else change.get("question_id")
+    if qid not in slots.QUESTION_OF.values():
+        raise ValueError("다시 물을 수 없는 질문")
+    slot = slots.questions()[qid]["slot"]
+    for name in (slot, *slots.DEPENDENTS[slot]):
+        session.slots.pop(name, None)
+        session.slot_state[name] = slots.EMPTY
+        session.hold_codes.pop(name, None)
+        session.misses.pop(slots.QUESTION_OF[name], None)
+        session.asked = [a for a in session.asked if a != slots.QUESTION_OF[name]]
+    if slot == "biz_cd":
+        session.pending.pop("biz_candidates", None)
+        session.misses.pop("q_biz_pick", None)
+    session.plan = None
+    trace.add(session, "rerun", change="reask", question_id=qid)
+    return session, _next(session, config)
