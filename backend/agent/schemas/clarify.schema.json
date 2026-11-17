@@ -13,7 +13,7 @@
     "text": {
       "type": "string",
       "maxLength": 80,
-      "pattern": "^[^0-9]*$",
+      "pattern": "^[^0-9０-９]*$",
       "description": "질문 문장(선택). 비우면 questions.json의 text를 쓴다. 숫자를 쓰지 않는다"
     },
     "made_by": {"type": "string", "enum": ["llm", "rule"]}

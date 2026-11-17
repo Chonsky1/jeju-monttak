@@ -1,6 +1,8 @@
 {
   "_about": "되물음 질문 세트. BE-006 초안(11/16, 담당 B). 외부 AI가 없을 때는 order 순서대로 묻는다. 있을 때도 질문은 이 목록의 id에서만 고른다(schemas/clarify.schema.json). 화면 문구는 C가 다듬는다(SH-012).",
-  "version": "0.1-draft",
+  "version": "0.2",
+  "max_asks": 2,
+  "max_asks_rule": "같은 질문은 최대 2번. 2번째에도 맞는 값이 없으면 그 질문의 extra_choice와 같게 hold로 끝낸다(v3)",
   "ui": "선택지 버튼 + '기타' 직접 입력. 직접 입력한 말은 dictionaries/의 사전으로만 슬롯 값에 맞추고, 외부 AI로 보내지 않는다",
   "questions": [
     {
@@ -11,7 +13,8 @@
       "text": "가게가 어느 동네에 있나요?",
       "choices_from": "dictionaries/areas.json",
       "allow_other": true,
-      "other_rule": "입력한 말을 areas.json의 이름·별칭과 비교. 맞는 동네가 없으면 다시 묻는다"
+      "other_rule": "입력한 말을 areas.json의 이름·별칭과 비교. 맞는 동네가 없으면 다시 묻는다(최대 2번)",
+      "extra_choice": {"label": "목록에 없어요", "value": "not_listed", "sets_agent_hold": "AREA_BOUNDARY_MISMATCH"}
     },
     {
       "id": "q_biz",
@@ -22,7 +25,9 @@
       "choices_from": "dictionaries/biz.json",
       "allow_other": true,
       "other_rule": "입력한 말을 biz.json의 이름·별칭과 비교. 후보가 1개면 confirm_text로 확인, 2개 이상이면 q_biz_pick, 0개면 다시 묻는다",
-      "confirm_text": "'{biz_nm}'(으)로 비교할게요. 맞나요?"
+      "confirm_text": "'{biz_nm}'(으)로 비교할게요. 맞나요?",
+      "confirm_choices": [{"label": "맞아요", "value": "yes"}, {"label": "아니에요", "value": "no"}],
+      "extra_choice": {"label": "고르기 어려워요", "value": "hard_to_pick", "sets_agent_hold": "MULTIPLE_BIZ_MAPPING"}
     },
     {
       "id": "q_biz_pick",
@@ -32,7 +37,7 @@
       "text": "가장 가까운 업종을 하나 골라 주세요.",
       "choices_from": "업종 후보 목록",
       "allow_other": false,
-      "extra_choice": {"label": "고르기 어려워요", "sets_agent_hold": "MULTIPLE_BIZ_MAPPING"}
+      "extra_choice": {"label": "고르기 어려워요", "value": "hard_to_pick", "sets_agent_hold": "MULTIPLE_BIZ_MAPPING"}
     },
     {
       "id": "q_purpose",
@@ -41,8 +46,8 @@
       "ask_if": "purpose 비어 있음",
       "text": "무엇이 가장 궁금하세요?",
       "choices": [
-        {"value": "area_vs_me", "label": "동네 전체가 빠졌는지, 우리 가게만 빠졌는지"},
-        {"value": "trend_only", "label": "우리 동네·업종 흐름만 보고 싶어요"}
+        {"value": "area_vs_me", "label": "동네 전체 흐름과 우리 가게 흐름 비교하기"},
+        {"value": "trend_only", "label": "우리 동네·업종 흐름만 보고 싶어요", "requires_tool": "area_trend"}
       ],
       "allow_other": false
     },
@@ -55,7 +60,7 @@
       "choices": [
         {"value": "card", "label": "카드 매출만"},
         {"value": "total", "label": "현금·배달 포함 전체 매출"},
-        {"value": "none", "label": "자료가 없어요"}
+        {"value": "none", "label": "자료가 없어요", "requires_tool": "area_trend"}
       ],
       "allow_other": false,
       "help": "카드 매출이면 동네 카드 이용액과 같은 기준으로 비교하고, 전체 매출이면 '참고로만' 비교해요"
@@ -76,6 +81,9 @@
       "allow_other": false
     }
   ],
+  "unsupported_no_data": {
+    "text": "매출 CSV가 있어야 비교할 수 있어요. 월별 매출을 ym(연월)·amount(금액) 두 칸으로 정리해 올려 주세요."
+  },
   "unsupported_concern": {
     "text": "지금은 '매출이 떨어졌어요' 고민만 도와드릴 수 있어요. 이 고민으로 진단해 볼까요?"
   },
@@ -87,6 +95,6 @@
     "DUPLICATE_OR_CONFLICT": {"action": "reupload", "text": "같은 달이 두 번 들어가 있어요. 한 달에 한 줄만 남겨 다시 올려 주세요."},
     "MULTIPLE_BIZ_MAPPING": {"action": "reask", "question_id": "q_biz_pick", "text": "업종을 하나로 정해야 비교할 수 있어요. 가장 가까운 업종을 골라 주세요."},
     "AREA_BOUNDARY_MISMATCH": {"action": "reask", "question_id": "q_area", "text": "동네 단위가 비교 자료와 달라요. 목록에서 동네를 다시 골라 주세요."},
-    "STATUS_OR_CHANNEL_CHANGE": {"action": "suggest_trend_only", "text": "가게 변화가 있던 기간이라 같은 기준으로 비교하기 어려워요. 대신 동네·업종 흐름을 먼저 보여 드릴까요?"}
+    "STATUS_OR_CHANNEL_CHANGE": {"action": "suggest_trend_only", "question_id": "q_purpose", "text": "가게 변화가 있던 기간이라 같은 기준으로 비교하기 어려워요. 대신 동네·업종 흐름을 먼저 보여 드릴까요?", "requires_tool": "area_trend", "fallback_action": "guide_only", "fallback_text": "가게 변화가 있던 기간이라 같은 기준으로 비교하기 어려워요. 가게 변화 뒤 6개월 자료가 쌓이면 다시 진단해 보세요."}
   }
 }

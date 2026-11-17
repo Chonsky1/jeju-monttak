@@ -80,8 +80,27 @@ LLM은 **고르기만** 합니다. 다음에 물을 질문을 목록에서 고�
 | 로컬 LLM | 이번 제출에서 제외 |
 | 허용 항목 목록 | 팀 확인 필요. 센터 심의 대상이라 사전 확정 불가 |
 
+## 코드 (11/17, 명세 v3.1)
+
+상세 명세는 [설계_기능명세.md](설계_기능명세.md).
+
+| 파일 | 하는 일 |
+|---|---|
+| `session.py` | web이 부르는 입구 4개 `start`·`answer`·`run`·`rerun`, `AgentSession`·`Step`·`AgentResult` |
+| `config.py` | `AgentConfig`, `from_env()` (외부 AI 스위치·키·모델·타임아웃·상한) |
+| `slots.py` | 형식 파일 읽기, 선택지, 사전 매칭 |
+| `clarify.py` | 다음 질문 고르기(규칙 / 외부 AI) |
+| `plan.py` | 결정표, 계획 검증(스키마 + R1~R11), 계획 요약 |
+| `run.py` | `check_answers` → `diagnose` → 갈래, `explain_hold` |
+| `report_text.py` | 결과 문장 템플릿, 금지 표현·숫자 검사 |
+| `request.py` · `guard.py` · `llm.py` | 외부 AI 요청 상자 · 보내기 전 검사 · 호출(Gemini) |
+| `trace.py` | 실행 기록(코드만) |
+
+테스트: `python -m unittest discover -s backend/tests -t .` (레포 루트)
+
 ## 할 일
 
-1. 되물음 질문 세트와 계획 형식 초안을 만든다. (11/16, 초안 완료 — 위 "되물음·계획 형식")
-2. 계획 검증, 고침→재실행, 외부 AI 없을 때 대체 경로, 전송 검사를 만든다. (11/17)
-3. 평가용 키 한도를 정하고 제출 방식을 확정한다. (11/19)
+1. 되물음 질문 세트와 계획 형식 초안을 만든다. (11/16, 완료)
+2. 계획 검증, 고침→재실행, 외부 AI 없을 때 대체 경로, 전송 검사를 만든다. (11/17, 완료 — `test_agent_*.py`)
+3. A의 `area_trend`를 연결하고 `tools.json`의 `available`을 켰다. (11/17, `be/agent-trend` — A의 `be/engine-trend` 위)
+4. Gemini 키로 실제 호출을 확인하고 BE-008에 기록한다. 평가용 키 한도와 제출 방식을 확정한다. (11/18~19)
