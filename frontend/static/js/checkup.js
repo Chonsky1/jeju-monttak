@@ -72,6 +72,7 @@
       answers: M.questions.filter((x) => a[x.question_id])
         .map((x) => ({ question_id: x.question_id, question: x.short, label: a[x.question_id].label })),
       plan_summary: M.plan_summary[a.q_amount_kind.value],
+      plan_why: M.plan_why[a.q_amount_kind.value],
     });
   }
 
@@ -147,6 +148,7 @@
   // ── 4. 확인 (kind=confirm) ──
   function confirmScreen(step) {
     showChrome(step.made_by);
+    st.agent = { answers: step.answers, plan_why: step.plan_why, made_by: step.made_by };  // 결과·보고서의 "Agent가 확인한 것"
     show("이렇게 이해했어요.",
       el("div", { class: "mb-4" }, ...step.answers.map((a) => el("div", { class: "answer-row" },
         el("span", { class: "name" }, a.question),
@@ -197,7 +199,17 @@
     return el("div", { class: "card card-body my-3" }, ...parts);
   }
 
-  const STATUS_LABEL = { comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
+  // "Agent가 확인한 것" 줄 목록 (F7 5번 칸). 화면과 png가 같은 글을 쓴다
+  function agentLines(agent) {
+    if (!agent) return [];
+    const lines = agent.answers.filter((a) => !["q_area", "q_biz"].includes(a.question_id))
+      .map((a) => `${a.question}: ${a.label}`);
+    if (agent.plan_why) lines.push(`비교 방법: ${agent.plan_why}`);
+    lines.push(agent.made_by === "llm" ? "진행: AI가 질문과 비교 방법을 골랐어요" : "진행: AI 도움 없이 기본 질문으로 진행했어요");
+    return lines;
+  }
+
+  const STATUS_LABEL ={ comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
   function pct(v, unit) {
     if (v === null || v === undefined) return "-";
     return (Number(v) > 0 ? "+" : "") + v + unit;  // 값은 서버 그대로, 부호만 붙인다
@@ -213,7 +225,7 @@
     saveBtn.addEventListener("click", async () => {
       try {
         await window.REPORT.save({ result: r, sentences: step.sentences, isSample: st.isSample,
-          areaLabel: st.answers.q_area.label, bizLabel: st.answers.q_biz.label });
+          areaLabel: st.answers.q_area.label, bizLabel: st.answers.q_biz.label, agentLines: agentLines(st.agent) });
         st.unsavedReport = false;
         // F7 규칙 6 안 1(팀 확인 필요): 저장한 png는 프로그램이 지울 수 없어 안내한다
         note.textContent = "보고서를 다운로드 폴더에 저장했어요. 센터 밖으로 가져가려면 반출 신청이 필요해요. 다 쓰신 뒤에는 파일을 지워 주세요.";
@@ -223,6 +235,8 @@
     });
     show("진단 결과",
       el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
+      el("div", { class: "card card-body mt-3" }, el("strong", {}, "Agent가 확인한 것"),
+        el("ul", { class: "mb-0" }, ...agentLines(st.agent).map((t) => el("li", {}, t)))),
       evidence(r),  // 근거·한계를 숫자보다 먼저(D3)
       el("div", { class: "numbers my-4" },
         el("div", {}, el("div", { class: "num" }, pct(r.my_change_pct, "%")), el("div", { class: "label" }, "내 가게")),

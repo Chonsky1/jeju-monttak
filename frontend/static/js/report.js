@@ -68,11 +68,25 @@
     ctx.fillStyle = "#212529"; font(ctx, 30);
     ctx.fillText(`비교 대상: ${d.areaLabel} · ${d.bizLabel}`, M + pw + 30, y + 15);
     y += 104;
+    const inner = W - 2 * M - 56;
 
-    // 5. 근거·비교 기간·한계 (숫자보다 먼저, D3)
+    // 5. Agent가 확인한 것 (AI 역할이 보이게, 숫자 없음)
+    if (d.agentLines && d.agentLines.length) {
+      const top = y;
+      let yy = top + 26;
+      const drawLines = () => {
+        ctx.fillStyle = "#212529"; font(ctx, 28, true); ctx.fillText("Agent가 확인한 것", M + 28, yy); yy += 48;
+        font(ctx, 26); for (const t of d.agentLines) yy = wrap(ctx, "· " + t, M + 28, yy, inner, 40);
+      };
+      drawLines(); const h = yy - top + 18;
+      ctx.fillStyle = "#eef4ff"; ctx.fillRect(M, top, W - 2 * M, h);  // 배경 칠한 뒤 글자를 다시 그린다
+      yy = top + 26; drawLines();
+      y = top + h + 30;
+    }
+
+    // 6. 근거·비교 기간·한계 (숫자보다 먼저, D3)
     const boxTop = y;
     y += 28; font(ctx, 26);
-    const inner = W - 2 * M - 56;
     if (r.sources && r.sources.length) y = wrap(ctx, "근거: " + r.sources.map((x) => `${x.name} ${x.period}`).join(", "), M + 28, y, inner, 40);
     if (r.period) y = wrap(ctx, `비교 기간: 최근 ${r.period.recent[0]}~${r.period.recent[1]} / 직전 ${r.period.prior[0]}~${r.period.prior[1]}`, M + 28, y, inner, 40);
     if (r.limits && r.limits.length) {
