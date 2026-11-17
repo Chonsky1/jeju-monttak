@@ -6,12 +6,12 @@
   <title>몬딱가게</title>
   <!-- 외부 URL·CDN 금지: 모든 파일은 frontend/static/ -->
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261118-5">
+  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261118-7">
 </head>
 <body>
   <header class="topbar border-bottom">
     <div class="container d-flex align-items-center gap-2 py-2">
-      <div class="brand me-auto"><strong>몬딱가게<span class="brand-dot">.</span></strong><span class="brand-caption">제주 가게의 흐름을 살피다</span></div>
+      <div class="brand me-auto"><h1 class="m-0"><svg viewBox="0 0 196 56" class="brand-logo" role="img" aria-label="몬딱가게 로고"><defs><clipPath id="brand-clip"><circle cx="26" cy="32" r="20"/></clipPath></defs><circle cx="26" cy="32" r="20" fill="#f28c1e"/><g clip-path="url(#brand-clip)"><path d="M2 52 Q26 14 50 52Z" fill="#3a3f3c"/><path d="M20 26 Q26 20 32 26 Q26 29 20 26Z" fill="#f5eedc"/><rect x="0" y="46" width="52" height="10" fill="#1fa2a6"/></g><path d="M26 13c3 -11 12 -16 23 -13c-6 9 -14 14 -23 13z" fill="#6baf5b"/><path d="M26 13v-4" stroke="#6b5338" stroke-width="2" stroke-linecap="round"/><text x="56" y="40" class="stamp-name" font-size="30" fill="#3a3f3c" letter-spacing="-.5">몬딱가게</text></svg></h1><span class="brand-caption">제주 가게의 흐름을 살피다</span></div>
       <span id="sample-badge" class="badge text-bg-warning fs-6" hidden>샘플 기능 검증</span>
       <button id="end-btn" type="button" class="btn btn-outline-secondary text-nowrap">끝내기</button>
     </div>
@@ -19,6 +19,13 @@
       ⓘ 지금은 AI 도움 없이 기본 질문으로 진행합니다. 진단 숫자는 똑같이 계산됩니다.
     </div>
   </header>
+
+  <!-- 상단 장식(하늘·먼 한라산·모서리 귤 가지와 동백). 직접 그린 그림, 화면 뒤에 깔린다 -->
+  <div class="page-deco" aria-hidden="true"><svg viewBox="0 0 1440 200" preserveAspectRatio="xMidYMin slice" class="deco-sky" aria-hidden="true">
+    <path d="M0 200 V150 C160 140 300 120 460 128 C560 132 640 70 720 58 C800 70 880 132 980 128 C1140 120 1280 140 1440 150 V200Z" fill="#e6ead7"/>
+    <path d="M700 64 Q720 52 740 64 Q720 70 700 64Z" fill="#fffdf7"/>
+    <g fill="#fffdf7" opacity=".9"><ellipse cx="420" cy="30" rx="32.199999999999996" ry="8.399999999999999"/><ellipse cx="407.4" cy="24.4" rx="15.399999999999999" ry="8.399999999999999"/><ellipse cx="431.2" cy="23" rx="18.2" ry="9.799999999999999"/></g><g fill="#fffdf7" opacity=".9"><ellipse cx="980" cy="70" rx="36.800000000000004" ry="9.600000000000001"/><ellipse cx="965.6" cy="63.6" rx="17.6" ry="9.600000000000001"/><ellipse cx="992.8" cy="62" rx="20.8" ry="11.200000000000001"/></g>
+  </svg><svg viewBox="0 0 260 170" class="deco-corner deco-tr" aria-hidden="true"><path d="M262 6 Q200 30 150 92" stroke="#6b5338" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="226" cy="26" rx="26" ry="11" fill="#6baf5b" transform="rotate(-25 226 26)"/><ellipse cx="190" cy="54" rx="22" ry="9" fill="#5a9c4b" transform="rotate(35 190 54)"/><ellipse cx="236" cy="62" rx="20" ry="8" fill="#6baf5b" transform="rotate(70 236 62)"/><circle cx="154" cy="110" r="30" fill="#f28c1e"/><ellipse cx="144" cy="99" rx="9" ry="5" fill="#fff" opacity=".35"/><circle cx="206" cy="96" r="22" fill="#f28c1e"/><circle cx="110" cy="76" r="17" fill="#f28c1e"/></svg><svg viewBox="0 0 220 150" class="deco-corner deco-tl" aria-hidden="true"><path d="M-4 10 Q50 30 96 80" stroke="#5e4430" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="36" cy="44" rx="22" ry="9" fill="#3f7a34" transform="rotate(30 36 44)"/><ellipse cx="80" cy="50" rx="20" ry="8" fill="#3f7a34" transform="rotate(-20 80 50)"/><circle cx="68.3" cy="30.0" r="7.5" fill="#c8323c"/><circle cx="62.5" cy="37.8" r="7.5" fill="#c8323c"/><circle cx="53.3" cy="34.8" r="7.5" fill="#c8323c"/><circle cx="53.3" cy="25.2" r="7.5" fill="#c8323c"/><circle cx="62.5" cy="22.2" r="7.5" fill="#c8323c"/><circle cx="60" cy="30" r="4.5" fill="#f7d34a"/><circle cx="113.9" cy="84.0" r="9.0" fill="#c8323c"/><circle cx="107.1" cy="93.4" r="9.0" fill="#c8323c"/><circle cx="96.0" cy="89.8" r="9.0" fill="#c8323c"/><circle cx="96.0" cy="78.2" r="9.0" fill="#c8323c"/><circle cx="107.1" cy="74.6" r="9.0" fill="#c8323c"/><circle cx="104" cy="84" r="5.4" fill="#f7d34a"/><circle cx="36.6" cy="76.0" r="6.0" fill="#c8323c"/><circle cx="32.0" cy="82.3" r="6.0" fill="#c8323c"/><circle cx="24.7" cy="79.9" r="6.0" fill="#c8323c"/><circle cx="24.7" cy="72.1" r="6.0" fill="#c8323c"/><circle cx="32.0" cy="69.7" r="6.0" fill="#c8323c"/><circle cx="30" cy="76" r="3.6" fill="#f7d34a"/></svg></div>
 
   <main class="container py-4">
     <!-- 단계 표시줄: checkup.js의 setStep()이 현재 단계를 표시한다. 시작·오류 화면에서는 숨김 -->
@@ -48,8 +55,9 @@
 <g transform="translate(300 448)"><ellipse rx="118" ry="38" fill="#f5eedc" stroke="#3a3f3c" stroke-width="3"/><ellipse rx="108" ry="30" fill="none" stroke="#3a3f3c" stroke-width="1" stroke-dasharray="3 3"/><text class="stamp-name" y="-6" text-anchor="middle" font-size="22" fill="#3a3f3c" letter-spacing="2">몬딱가게</text><path d="M-92 4h184l-10 10 10 10h-184l10 -10z" fill="#c8323c"/><text class="stamp-tag" y="19.5" text-anchor="middle" font-size="11" fill="#f5eedc" letter-spacing="2">제주 가게의 흐름을 살피다</text></g>
 </svg></template>
 
-  <script src="{% static 'js/mock-steps.js' %}?v=20261118-2"></script>
+  <script src="{% static 'js/mock-steps.js' %}?v=20261118-7"></script>
   <script src="{% static 'js/report.js' %}?v=20261118-5"></script>
-  <script src="{% static 'js/checkup.js' %}?v=20261118-5"></script>
+  <script src="{% static 'js/checkup.js' %}?v=20261118-7"></script>
+
 </body>
 </html>
