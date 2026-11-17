@@ -9,8 +9,8 @@
   const W = 1240, H = 1754, M = 90;           // A4 세로 150dpi 비율
   const FONT = '"Malgun Gothic", "맑은 고딕", sans-serif';
   const STATUS = {
-    comparable: { label: "비교 가능", bg: "#d1e7dd", fg: "#0f5132", bar: "#198754" },
-    reference_only: { label: "참고로만", bg: "#fff3cd", fg: "#664d03", bar: "#b58105" },
+    comparable: { label: "비교 가능", bg: "#edf0e6", fg: "#475534", bar: "#ab461f" },
+    reference_only: { label: "참고로만", bg: "#fbedd9", fg: "#80510e", bar: "#b58105" },
   };
 
   // 저장해도 되는 결과인지 (F7 규칙 3)
@@ -43,19 +43,19 @@
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    ctx.textBaseline = "top"; ctx.fillStyle = "#212529";
+    ctx.textBaseline = "top"; ctx.fillStyle = "#292c28";
     let y = M;
 
     // 1. 제목·날짜
-    font(ctx, 56, true); ctx.fillText("가게 건강검진 결과", M, y);
-    font(ctx, 26); ctx.textAlign = "right"; ctx.fillStyle = "#6c757d";
-    ctx.fillText(d.date, W - M, y + 22); ctx.textAlign = "left"; ctx.fillStyle = "#212529";
+    font(ctx, 56, true); ctx.fillText("몬딱가게 결과", M, y);
+    font(ctx, 26); ctx.textAlign = "right"; ctx.fillStyle = "#67665e";
+    ctx.fillText(d.date, W - M, y + 22); ctx.textAlign = "left"; ctx.fillStyle = "#292c28";
     y += 100;
 
     // 2. 샘플 띠
     if (d.isSample) {
-      ctx.fillStyle = "#ffc107"; ctx.fillRect(M, y, W - 2 * M, 56);
-      ctx.fillStyle = "#212529"; font(ctx, 30, true);
+      ctx.fillStyle = "#fbedd9"; ctx.fillRect(M, y, W - 2 * M, 56);
+      ctx.fillStyle = "#292c28"; font(ctx, 30, true);
       ctx.fillText("샘플 기능 검증 — 실제 가게 자료가 아닙니다", M + 24, y + 12);
       y += 86;
     }
@@ -65,21 +65,21 @@
     const pw = ctx.measureText(s.label).width + 56;
     ctx.fillStyle = s.bg; ctx.beginPath(); ctx.roundRect(M, y, pw, 64, 32); ctx.fill();
     ctx.fillStyle = s.fg; ctx.fillText(s.label, M + 28, y + 13);
-    ctx.fillStyle = "#212529"; font(ctx, 30);
+    ctx.fillStyle = "#292c28"; font(ctx, 30);
     ctx.fillText(`비교 대상: ${d.areaLabel} · ${d.bizLabel}`, M + pw + 30, y + 15);
     y += 104;
     const inner = W - 2 * M - 56;
 
-    // 5. Agent가 확인한 것 (AI 역할이 보이게, 숫자 없음)
+    // 5. 비교 기준 확인 (AI 역할이 보이게, 숫자 없음)
     if (d.agentLines && d.agentLines.length) {
       const top = y;
       let yy = top + 26;
       const drawLines = () => {
-        ctx.fillStyle = "#212529"; font(ctx, 28, true); ctx.fillText("Agent가 확인한 것", M + 28, yy); yy += 48;
+        ctx.fillStyle = "#292c28"; font(ctx, 28, true); ctx.fillText("비교 기준 확인", M + 28, yy); yy += 48;
         font(ctx, 26); for (const t of d.agentLines) yy = wrap(ctx, "· " + t, M + 28, yy, inner, 40);
       };
       drawLines(); const h = yy - top + 18;
-      ctx.fillStyle = "#eef4ff"; ctx.fillRect(M, top, W - 2 * M, h);  // 배경 칠한 뒤 글자를 다시 그린다
+      ctx.fillStyle = "#f5f2eb"; ctx.fillRect(M, top, W - 2 * M, h);  // 배경 칠한 뒤 글자를 다시 그린다
       yy = top + 26; drawLines();
       y = top + h + 30;
     }
@@ -104,7 +104,7 @@
     nums.forEach(([label, v], i) => {
       const cx = M + colW * i + colW / 2;
       font(ctx, 64, true); ctx.fillText(v, cx, y);
-      font(ctx, 28); ctx.fillStyle = "#6c757d"; ctx.fillText(label, cx, y + 84); ctx.fillStyle = "#212529";
+      font(ctx, 28); ctx.fillStyle = "#67665e"; ctx.fillText(label, cx, y + 84); ctx.fillStyle = "#292c28";
     });
     y += 160;
 
@@ -113,12 +113,12 @@
     const maxAbs = Math.max(...vals.map(Math.abs), 1);
     const half = 150, base = y + half;
     ctx.strokeStyle = "#adb5bd"; ctx.beginPath(); ctx.moveTo(M, base); ctx.lineTo(W - M, base); ctx.stroke();
-    font(ctx, 24); ctx.fillStyle = "#6c757d"; ctx.textAlign = "left"; ctx.fillText("0", M, base - 30);
+    font(ctx, 24); ctx.fillStyle = "#67665e"; ctx.textAlign = "left"; ctx.fillText("0", M, base - 30);
     ["내 가게", "동네·업종"].forEach((label, i) => {
       const cx = M + (W - 2 * M) * (i === 0 ? 0.33 : 0.67), h = (vals[i] / maxAbs) * half;
-      ctx.fillStyle = i === 0 ? s.bar : "#6c757d";
+      ctx.fillStyle = i === 0 ? s.bar : "#67665e";
       ctx.fillRect(cx - 60, h >= 0 ? base - h : base, 120, Math.abs(h));
-      ctx.fillStyle = "#212529"; ctx.textAlign = "center"; font(ctx, 26);
+      ctx.fillStyle = "#292c28"; ctx.textAlign = "center"; font(ctx, 26);
       ctx.fillText(label, cx, base + half + 16);
     });
     ctx.textAlign = "left";
@@ -129,9 +129,9 @@
     for (const t of d.sentences) y = wrap(ctx, t, M, y, W - 2 * M, 46) + 8;
 
     // 9. 바닥글
-    font(ctx, 22); ctx.fillStyle = "#6c757d";
+    font(ctx, 22); ctx.fillStyle = "#67665e";
     const foot = ["이 보고서는 증감률을 같은 기준으로 비교한 것이며, 매출 변화의 원인을 단정하지 않습니다.",
-                  "만든 곳: 가게 건강검진 (제주 AI·빅데이터 활용 AI Agent)"];
+                  "만든 곳: 몬딱가게 (제주 AI·빅데이터 활용 AI Agent)"];
     foot.forEach((t, i) => ctx.fillText(t, M, H - M - 60 + i * 34));
     return canvas;
   }
@@ -150,7 +150,7 @@
       if (!blob) return reject(new Error("toBlob failed"));
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `가게건강검진_보고서_${t.compact}.png`;
+      a.download = `몬딱가게_보고서_${t.compact}.png`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       resolve();

@@ -1,5 +1,5 @@
 /*
- * 가게 건강검진 화면 (화면_설계.md, docs/02 5절).
+ * 몬딱가게 화면 (화면_설계.md, docs/02 5절).
  * 규칙: 서버·Agent에서 온 글자는 textContent로만 넣는다(R08). 화면에서 숫자를 계산하지 않는다.
  */
 (function () {
@@ -32,8 +32,9 @@
     return el("button", { type: "button", class: "btn " + (cls || "btn-outline-primary"), onclick }, label);
   }
   function show(title, ...body) {
+    screen.classList.remove("welcome", "question");
     st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
-    screen.replaceChildren(el("h2", { tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
+    screen.replaceChildren(el("h2", { id: "screen-title", tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
     screen.querySelector("h2").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
   }
   // 단계 표시줄: 0 질문, 1 파일, 2 확인, 3 결과. null이면 숨김(시작·오류)
@@ -61,15 +62,25 @@
   function startScreen() {
     reset();
     setStep(null);
-    show("요즘 매출이 떨어져 걱정이세요?",
-      el("p", {}, "동네 전체 흐름과 내 가게를 같은 기준으로 비교해 드려요."),
-      el("div", { class: "choice-list my-4" },
+    show("가게의 내일을,\n조금 더 선명하게.",
+      el("p", { class: "welcome-description" }, "내 가게 매출과 동네의 흐름을 함께 살펴보세요. 몇 가지 질문으로 비교 기준을 확인하고, 근거가 담긴 한 장의 결과로 정리해 드려요."),
+      el("div", { class: "welcome-actions" },
         btn("샘플로 먼저 해 보기", () => { st.isSample = true; nextStep(); }, "btn-primary"),
-        btn("내 매출 파일로 하기", () => nextStep())),
+        btn("내 CSV로 검진하기", () => nextStep())),
+      el("p", { class: "welcome-preparation" }, "준비물 · 연속 6개월의 월별 매출 CSV"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
         el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
+    screen.classList.add("welcome");
+    const copy = el("div", { class: "welcome-copy" });
+    while (screen.firstChild) copy.append(screen.firstChild);
+    const guide = el("div", { class: "welcome-guide" },
+      el("div", {}, el("span", {}, "01 / 확인"), el("h3", {}, "가게 이야기부터"), el("p", {}, "동네와 업종, 매출 기준을 하나씩 확인해요.")),
+      el("div", {}, el("span", {}, "02 / 비교"), el("h3", {}, "같은 기준으로"), el("p", {}, "비교할 수 있는 자료인지 먼저 살펴봐요.")),
+      el("div", {}, el("span", {}, "03 / 정리"), el("h3", {}, "한 장으로 명확하게"), el("p", {}, "결과의 근거와 한계, 다음 할 일을 확인해요.")));
+    screen.append(copy, guide);
+    copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
   }
 
   // ── 다음 단계 고르기 ──
@@ -91,6 +102,7 @@
 
   // R11 기본안: 고친 질문과 딸린 질문의 답만 지우고 다시 묻는다
   function fix(questionId) {
+    st.prevAnswer = { id: questionId, value: (st.answers[questionId] || {}).value };  // 다시 물을 때 전에 고른 답을 미리 표시
     for (const id of [questionId, ...(M.dependents[questionId] || [])]) delete st.answers[id];
     st.history = st.history.filter((id) => st.answers[id]);
     nextStep();
@@ -113,9 +125,27 @@
                   "aria-valuenow": done, "aria-valuemin": 0, "aria-valuemax": total },
         el("div", { class: "progress-bar", style: `width:${Math.round((done / total) * 100)}%` })),
     ];
-    if (step.help) body.push(el("p", { class: "text-secondary" }, step.help));
-    body.push(el("div", { class: "choice-list" },
-      ...step.choices.map((c) => btn(c.label, () => answer(c.value, c.label)))));
+    body.push(el("p", { class: "question-help", id: "choice-help" },
+      step.help || "가게에 맞는 항목 하나를 고르고 다음으로 넘어가세요."));
+    let selected = null;
+    const continueBtn = btn("다음", () => {
+      if (selected) answer(selected.value, selected.label);
+    }, "btn-primary");
+    continueBtn.disabled = true;
+    const choices = el("fieldset", { class: "choice-list", "aria-describedby": "choice-help" },
+      el("legend", { class: "visually-hidden" }, step.text));
+    for (const [index, choice] of step.choices.entries()) {
+      const input = el("input", { type: "radio", name: "question-choice", value: choice.value,
+        id: "choice-" + index, class: "choice-radio" });
+      input.addEventListener("change", () => { selected = choice; continueBtn.disabled = false; });
+      if (st.prevAnswer && st.prevAnswer.id === step.question_id && st.prevAnswer.value === choice.value) {
+        input.checked = true; selected = choice; continueBtn.disabled = false;
+      }
+      choices.append(el("label", { class: "choice-option", for: "choice-" + index }, input,
+        el("span", { class: "choice-copy" }, el("span", { class: "choice-title" }, choice.label),
+          choice.description ? el("span", { class: "choice-description" }, choice.description) : null)));
+    }
+    body.push(choices);
     if (step.allow_other) {
       const input = el("input", { class: "form-control", id: "other", maxlength: 30 });
       body.push(el("div", { class: "input-group mt-3" },
@@ -123,19 +153,22 @@
         btn("확인", () => input.value.trim() && answer(input.value.trim(), input.value.trim()), "btn-primary")));
     }
     if (step.extra_choice) {
-      body.push(el("hr"), btn(step.extra_choice.label, () => answer(step.extra_choice.value), "btn-outline-secondary"));
+      body.push(el("div", { class: "choice-alternative" },
+        el("span", {}, "맞는 항목이 없나요?"),
+        btn(step.extra_choice.label, () => answer(step.extra_choice.value), "btn-link")));
     }
-    if (st.history.length) {
-      body.push(el("div", { class: "mt-4" }, btn("← 이전", () => fix(st.history[st.history.length - 1]), "btn-link")));
-    }
+    body.push(el("div", { class: "question-actions" },
+      st.history.length ? btn("이전 질문", () => fix(st.history[st.history.length - 1]), "btn-outline-secondary") : null,
+      continueBtn));
     show(step.text, ...body);
+    screen.classList.add("question");
   }
 
   // 되물음에서 바로 보류로 끝나는 경우("목록에 없어요"·"고르기 어려워요")
   function agentHold(questionId) {
     const code = questionId === "q_area" ? "AREA_BOUNDARY_MISMATCH" : "MULTIPLE_BIZ_MAPPING";
     const fixText = questionId === "q_area"
-      ? "지금은 목록에 있는 동네만 비교할 수 있어요. 가까운 동네가 있으면 다시 골라 주세요."
+      ? "가게가 실제로 속한 지역을 확인해 주세요. 목록에 없다면 다른 동네로 대신 비교할 수 없어요."
       : "업종을 하나로 정해야 비교할 수 있어요. 가장 가까운 업종을 골라 주세요.";
     holdScreen({ kind: "hold", made_by: M.made_by, result: null,
       actions: [{ code, fix: fixText, action: "reask", question_id: questionId }] });
@@ -163,7 +196,7 @@
   // ── 4. 확인 (kind=confirm) ──
   function confirmScreen(step) {
     showChrome(step.made_by);
-    st.agent = { answers: step.answers, plan_why: step.plan_why, made_by: step.made_by };  // 결과·보고서의 "Agent가 확인한 것"
+    st.agent = { answers: step.answers, plan_why: step.plan_why, made_by: step.made_by };  // 결과·보고서의 "어떻게 비교했나요?"
     setStep(2);
     show("이렇게 이해했어요.",
       el("div", { class: "mb-4" }, ...step.answers.map((a) => el("div", { class: "answer-row" },
@@ -215,7 +248,7 @@
     return el("section", { class: "evidence", "aria-label": "근거와 한계" }, el("dl", {}, ...rows));
   }
 
-  // "Agent가 확인한 것" 줄 목록 (F7 5번 칸). 화면과 png가 같은 글을 쓴다
+  // "어떻게 비교했나요?" 줄 목록 (F7 5번 칸). 화면과 png가 같은 글을 쓴다
   function agentLines(agent) {
     if (!agent) return [];
     const lines = agent.answers.filter((a) => !["q_area", "q_biz"].includes(a.question_id))
@@ -229,7 +262,7 @@
   // 상태 뜻 한 줄 (docs/04 3상태 표)
   const STATUS_MEANING = {
     comparable: "내 가게와 동네를 같은 기준으로 비교한 결과예요.",
-    reference_only: "내 가게와 동네의 기준이 달라 참고로만 보세요.",
+    reference_only: "결과를 참고용으로 확인해 주세요.",
   };
   function pct(v, unit) {
     if (v === null || v === undefined) return "-";
@@ -242,7 +275,7 @@
     const r = step.result;
     const allowed = window.REPORT.canSave(r);
     const note = el("p", { class: "small mt-3", role: "status" });
-    const saveBtn = el("button", { type: "button", class: "btn btn-primary", disabled: !allowed }, "보고서 그림으로 저장(png)");
+    const saveBtn = el("button", { type: "button", class: "btn btn-primary", disabled: !allowed }, "한 장 보고서 저장(PNG)");
     saveBtn.addEventListener("click", async () => {
       try {
         await window.REPORT.save({ result: r, sentences: step.sentences, isSample: st.isSample,
@@ -255,7 +288,7 @@
       }
     });
     setStep(3);
-    // 순서: 상태 → 근거·한계(D3) → 숫자 → 문장 → 저장 → Agent가 확인한 것(펼쳐 보기)
+    // 순서: 상태 → 근거·한계(D3) → 숫자 → 문장 → 저장 → 어떻게 비교했나요?(펼쳐 보기)
     show("진단 결과",
       el("div", { class: "verdict verdict-" + r.status },
         el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
@@ -270,7 +303,7 @@
         saveBtn,
         el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")),
       note,
-      el("details", { class: "more" }, el("summary", {}, "Agent가 확인한 것"),
+      el("details", { class: "more" }, el("summary", {}, "어떻게 비교했나요?"),
         el("ul", {}, ...agentLines(st.agent).map((t) => el("li", {}, t)))));
     st.unsavedReport = allowed;
   }
@@ -279,7 +312,7 @@
   const ACTION_LABEL = { reupload: "파일 다시 올리기", reask: "다시 고르기", suggest_trend_only: "동네 흐름만 보기" };
   function holdScreen(step) {
     showChrome(step.made_by);
-    setStep(3);
+    setStep(step.result ? 3 : 0);
     const run = (a) => {
       if (a.action === "reupload") { st.file = null; return uploadScreen(diagnose); }  // R11: 답은 그대로, 진단부터
       if (a.action === "reask") return fix(a.question_id);
