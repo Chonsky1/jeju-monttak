@@ -11,8 +11,8 @@
   const FONT = '"IBM Plex Sans KR", "Malgun Gothic", "맑은 고딕", sans-serif';
   const HEAD = '"Hahmlet", "Malgun Gothic", "맑은 고딕", serif';
   const STATUS = {
-    comparable: { label: "비교 가능", bg: "#edf0e6", fg: "#475534", bar: "#ab461f" },
-    reference_only: { label: "참고로만", bg: "#fbedd9", fg: "#80510e", bar: "#b58105" },
+    comparable: { label: "비교 가능", bg: "#e4efdc", fg: "#355a2a", bar: "#c2560a" },
+    reference_only: { label: "참고로만", bg: "#fcefc4", fg: "#6b4e00", bar: "#c2560a" },
   };
 
   // 저장해도 되는 결과인지 (F7 규칙 3)
@@ -35,6 +35,20 @@
     return y;
   }
 
+  // 몬딱가게 라벨 도장 (시안 C, 화면 섬 그림 아래 도장과 같은 모양). cx·cy가 가운데
+  function stamp(ctx, cx, cy) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(-4 * Math.PI / 180);
+    ctx.fillStyle = "#f5eedc"; ctx.strokeStyle = "#3a3f3c";
+    ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(0, 0, 150, 50, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(0, 0, 137, 39, 0, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#3a3f3c"; head(ctx, 30); ctx.fillText("몬딱가게", 0, -10);
+    ctx.fillStyle = "#c8323c"; ctx.beginPath();
+    ctx.moveTo(-118, 6); ctx.lineTo(118, 6); ctx.lineTo(105, 19); ctx.lineTo(118, 32); ctx.lineTo(-118, 32); ctx.lineTo(-105, 19); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#f5eedc"; font(ctx, 15); ctx.fillText("제주 가게의 흐름을 살피다", 0, 20);
+    ctx.restore();
+  }
+
   function signed(v, unit) {
     if (v === null || v === undefined) return "-";
     return (Number(v) > 0 ? "+" : "") + v + unit;  // 값은 서버 그대로, 부호만
@@ -46,19 +60,20 @@
     canvas.width = W; canvas.height = H;
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
-    ctx.textBaseline = "top"; ctx.fillStyle = "#292c28";
+    ctx.textBaseline = "top"; ctx.fillStyle = "#3a3f3c";
     let y = M;
 
-    // 1. 제목·날짜
+    // 1. 제목·날짜, 오른쪽 위 라벨 도장
     head(ctx, 56); ctx.fillText("몬딱가게 결과", M, y);
-    font(ctx, 26); ctx.textAlign = "right"; ctx.fillStyle = "#67665e";
-    ctx.fillText(d.date, W - M, y + 22); ctx.textAlign = "left"; ctx.fillStyle = "#292c28";
-    y += 100;
+    font(ctx, 26); ctx.fillStyle = "#5c5f58"; ctx.fillText(d.date, M, y + 76); ctx.fillStyle = "#3a3f3c";
+    stamp(ctx, W - M - 150, y + 50);
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    y += 130;
 
     // 2. 샘플 띠
     if (d.isSample) {
-      ctx.fillStyle = "#fbedd9"; ctx.fillRect(M, y, W - 2 * M, 56);
-      ctx.fillStyle = "#292c28"; font(ctx, 30, true);
+      ctx.fillStyle = "#fcefc4"; ctx.fillRect(M, y, W - 2 * M, 56);
+      ctx.fillStyle = "#3a3f3c"; font(ctx, 30, true);
       ctx.fillText("샘플 기능 검증 — 실제 가게 자료가 아닙니다", M + 24, y + 12);
       y += 86;
     }
@@ -68,7 +83,7 @@
     const pw = ctx.measureText(s.label).width + 56;
     ctx.fillStyle = s.bg; ctx.beginPath(); ctx.roundRect(M, y, pw, 64, 32); ctx.fill();
     ctx.fillStyle = s.fg; ctx.fillText(s.label, M + 28, y + 13);
-    ctx.fillStyle = "#292c28"; font(ctx, 30);
+    ctx.fillStyle = "#3a3f3c"; font(ctx, 30);
     ctx.fillText(`비교 대상: ${d.areaLabel} · ${d.bizLabel}`, M + pw + 30, y + 15);
     y += 104;
     const inner = W - 2 * M - 56;
@@ -78,11 +93,11 @@
       const top = y;
       let yy = top + 26;
       const drawLines = () => {
-        ctx.fillStyle = "#292c28"; font(ctx, 28, true); ctx.fillText("비교 기준 확인", M + 28, yy); yy += 48;
+        ctx.fillStyle = "#3a3f3c"; font(ctx, 28, true); ctx.fillText("비교 기준 확인", M + 28, yy); yy += 48;
         font(ctx, 26); for (const t of d.agentLines) yy = wrap(ctx, "· " + t, M + 28, yy, inner, 40);
       };
       drawLines(); const h = yy - top + 18;
-      ctx.fillStyle = "#f5f2eb"; ctx.fillRect(M, top, W - 2 * M, h);  // 배경 칠한 뒤 글자를 다시 그린다
+      ctx.fillStyle = "#faf6ec"; ctx.fillRect(M, top, W - 2 * M, h);  // 배경 칠한 뒤 글자를 다시 그린다
       yy = top + 26; drawLines();
       y = top + h + 30;
     }
@@ -107,7 +122,7 @@
     nums.forEach(([label, v], i) => {
       const cx = M + colW * i + colW / 2;
       head(ctx, 64); ctx.fillText(v, cx, y);
-      font(ctx, 28); ctx.fillStyle = "#67665e"; ctx.fillText(label, cx, y + 84); ctx.fillStyle = "#292c28";
+      font(ctx, 28); ctx.fillStyle = "#5c5f58"; ctx.fillText(label, cx, y + 84); ctx.fillStyle = "#3a3f3c";
     });
     y += 160;
 
@@ -116,12 +131,12 @@
     const maxAbs = Math.max(...vals.map(Math.abs), 1);
     const half = 150, base = y + half;
     ctx.strokeStyle = "#adb5bd"; ctx.beginPath(); ctx.moveTo(M, base); ctx.lineTo(W - M, base); ctx.stroke();
-    font(ctx, 24); ctx.fillStyle = "#67665e"; ctx.textAlign = "left"; ctx.fillText("0", M, base - 30);
+    font(ctx, 24); ctx.fillStyle = "#5c5f58"; ctx.textAlign = "left"; ctx.fillText("0", M, base - 30);
     ["내 가게", "동네·업종"].forEach((label, i) => {
       const cx = M + (W - 2 * M) * (i === 0 ? 0.33 : 0.67), h = (vals[i] / maxAbs) * half;
-      ctx.fillStyle = i === 0 ? s.bar : "#67665e";
+      ctx.fillStyle = i === 0 ? s.bar : "#5c5f58";
       ctx.fillRect(cx - 60, h >= 0 ? base - h : base, 120, Math.abs(h));
-      ctx.fillStyle = "#292c28"; ctx.textAlign = "center"; font(ctx, 26);
+      ctx.fillStyle = "#3a3f3c"; ctx.textAlign = "center"; font(ctx, 26);
       ctx.fillText(label, cx, base + half + 16);
     });
     ctx.textAlign = "left";
@@ -132,7 +147,7 @@
     for (const t of d.sentences) y = wrap(ctx, t, M, y, W - 2 * M, 46) + 8;
 
     // 9. 바닥글
-    font(ctx, 22); ctx.fillStyle = "#67665e";
+    font(ctx, 22); ctx.fillStyle = "#5c5f58";
     const foot = ["이 보고서는 증감률을 같은 기준으로 비교한 것이며, 매출 변화의 원인을 단정하지 않습니다.",
                   "만든 곳: 몬딱가게 (제주 AI·빅데이터 활용 AI Agent)"];
     foot.forEach((t, i) => ctx.fillText(t, M, H - M - 60 + i * 34));

@@ -72,14 +72,19 @@
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
         el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
+    // 시안 C: 왼쪽 글·버튼·3단계 안내, 오른쪽 섬 그림(index.html의 template)
     screen.classList.add("welcome");
     const copy = el("div", { class: "welcome-copy" });
     while (screen.firstChild) copy.append(screen.firstChild);
     const guide = el("div", { class: "welcome-guide" },
-      el("div", {}, el("span", {}, "01 / 확인"), el("h3", {}, "가게 이야기부터"), el("p", {}, "동네와 업종, 매출 기준을 하나씩 확인해요.")),
-      el("div", {}, el("span", {}, "02 / 비교"), el("h3", {}, "같은 기준으로"), el("p", {}, "비교할 수 있는 자료인지 먼저 살펴봐요.")),
-      el("div", {}, el("span", {}, "03 / 정리"), el("h3", {}, "한 장으로 명확하게"), el("p", {}, "결과의 근거와 한계, 다음 할 일을 확인해요.")));
-    screen.append(copy, guide);
+      el("div", {}, el("h3", {}, "확인"), el("p", {}, "동네·업종·매출 기준을 하나씩")),
+      el("div", {}, el("h3", {}, "비교"), el("p", {}, "같은 기준인지 먼저 살펴봐요")),
+      el("div", {}, el("h3", {}, "정리"), el("p", {}, "근거와 한계를 한 장에")));
+    copy.querySelector(".welcome-preparation").after(guide);
+    const art = el("div", { class: "welcome-art" });
+    const tpl = document.getElementById("island-art");
+    if (tpl) art.append(tpl.content.cloneNode(true));
+    screen.append(copy, art);
     copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
   }
 
@@ -126,7 +131,7 @@
         el("div", { class: "progress-bar", style: `width:${Math.round((done / total) * 100)}%` })),
     ];
     body.push(el("p", { class: "question-help", id: "choice-help" },
-      step.help || "가게에 맞는 항목 하나를 고르고 다음으로 넘어가세요."));
+      (step.why ? null : step.help) || "가게에 맞는 항목 하나를 고르고 다음으로 넘어가세요."));  // 이유는 '왜 묻나요?' 칸이 맡는다
     let selected = null;
     const continueBtn = btn("다음", () => {
       if (selected) answer(selected.value, selected.label);
@@ -162,6 +167,51 @@
       continueBtn));
     show(step.text, ...body);
     screen.classList.add("question");
+    layoutQuestion(step);
+  }
+
+  // 질문 화면 세 칸: 왼쪽 진행 단계·처음 안내, 가운데 질문(+왜 묻나요), 오른쪽 내 가게 진단서
+  function layoutQuestion(step) {
+    const main = el("section", { class: "q-main" });
+    while (screen.firstChild) main.append(screen.firstChild);
+    if (step.why) main.querySelector("h2").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, step.why)));
+
+    const asked = M.questions.filter((x) => st.answers[x.question_id] || x.ask_if(st.answers) || x.question_id === step.question_id);
+    const qList = el("li", { class: "q-list", "aria-label": "질문 진행" }, ...asked.map((x) =>
+      el("span", { class: x.question_id === step.question_id ? "now" : st.answers[x.question_id] ? "done" : "" }, x.short)));
+    const rail = el("aside", { class: "q-rail", "aria-label": "진행 단계와 사용 안내" },
+      el("p", { class: "q-label" }, "진행 단계"),
+      el("ol", { class: "q-steps" },
+        el("li", { class: "on" }, el("span", {}, "1"), "질문"), qList,
+        el("li", {}, el("span", {}, "2"), "파일"), el("li", {}, el("span", {}, "3"), "확인"), el("li", {}, el("span", {}, "4"), "결과")),
+      el("div", { class: "q-first" }, el("p", { class: "q-label" }, "처음이세요?"),
+        el("ul", {},
+          el("li", {}, "고른 답은 \"이전 질문\"이나 확인 화면의 \"고칠래요\"로 언제든 바꿀 수 있어요."),
+          el("li", {}, "딱 맞는 답이 없으면 \"목록에 없어요\", \"잘 모르겠어요\"처럼 따로 있는 답을 골라도 돼요."),
+          el("li", {}, "끝내기를 누르면 올린 파일과 결과가 지워져요."))));
+
+    const a = st.answers, kind = a.q_amount_kind && M.plan_label[a.q_amount_kind.value];
+    const rows = [["동네", a.q_area && a.q_area.label], ["업종", a.q_biz && a.q_biz.label], ["궁금한 것", a.q_purpose && a.q_purpose.label],
+                  ["비교 방식", kind], ["가게 변화", a.q_changes && a.q_changes.label]];
+    const preview = el("aside", { class: "q-preview", "aria-label": "내 가게 진단서 미리보기" },
+      stampArt(), el("h3", {}, "내 가게 진단서"), el("p", { class: "sub" }, "답할 때마다 채워져요"),
+      el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", { class: v ? "" : "todo" }, v || "—")])),
+      el("div", { class: "pv-nums" }, ...["내 가게", "동네·업종", "차이"].map((l) => el("div", {}, el("b", {}, "?"), el("small", {}, l)))),
+      el("p", { class: "note" }, "숫자는 매출 파일을 올리고 진단을 시작하면 채워져요."));
+
+    screen.append(rail, main, preview);
+    main.querySelector("h2").focus();
+  }
+
+  // 섬 그림(index.html template) 속 몬딱가게 도장만 떼어 작은 그림으로
+  function stampArt() {
+    const tpl = document.getElementById("island-art");
+    const g = tpl && tpl.content.querySelector('g[transform="translate(300 448)"]');
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "-122 -42 244 84"); svg.setAttribute("class", "stamp"); svg.setAttribute("aria-hidden", "true");
+    if (g) { const c = g.cloneNode(true); c.setAttribute("transform", "translate(0 0)"); svg.append(c); }
+    return svg;
   }
 
   // 되물음에서 바로 보류로 끝나는 경우("목록에 없어요"·"고르기 어려워요")
