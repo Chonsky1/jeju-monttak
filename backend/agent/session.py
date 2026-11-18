@@ -20,11 +20,12 @@ class AgentSession:
     hold_codes: dict = field(default_factory=dict)  # 슬롯 → agent 보류 코드
     asked: list = field(default_factory=list)  # 답을 받은 질문 id(순서대로)
     misses: dict = field(default_factory=dict)  # 질문 id → 맞지 않은 기타 입력 횟수
-    pending: dict = field(default_factory=dict)  # biz_candidates: 사전 매칭 후보 업종코드
+    pending: dict = field(default_factory=dict)  # biz_candidates: 사전 매칭 후보 업종코드, switch_sources: 바꿀 수 있는 비교 자료 코드(B4가 채움)
     current: object = None  # 지금 화면에 나간 질문 id
     plan: object = None
     llm_calls: int = 0
     ai_mode: str = "off"  # "on"이면 외부 AI 사용 설정, "off"면 규칙 기반(R18 안내 문구용)
+    area_source: object = None  # switch_source로 고른 비교 자료 코드(등록표 source). None이면 web 기본 자료
     trace: list = field(default_factory=list)
 
     def to_dict(self):
@@ -221,14 +222,27 @@ def rerun(session, change, config, owner_csv_path=None, area_csv_path=None, is_s
 
     {"kind": "reupload"}: 답은 그대로 두고 diagnose()부터 → AgentResult
     {"kind": "reask", "question_id": ...}: 그 질문과 딸린 질문을 비우고 계획을 초기화 → 다음 Step
+    {"kind": "switch_source", "source": ...}: 답은 그대로 두고 비교 자료만 바꿔 진단부터 → AgentResult
     진단 전 "고칠래요"도 reask를 쓴다.
+
+    switch_source(데이터 보강 B2): source는 보류 안내에서 제안한 코드(session.pending["switch_sources"])만 받는다.
+    source → 파일 경로는 web이 등록표로 정해 area_csv_path로 넘긴다(agent는 파일 위치를 고르지 않는다).
     """
     kind = change.get("kind")
     if kind == "reupload":
         trace.add(session, "rerun", change="reupload")
         return run(session, owner_csv_path, area_csv_path, is_sample, config)
+    if kind == "switch_source":
+        source = change.get("source")
+        if source not in session.pending.get("switch_sources", []):
+            raise ValueError("보류 안내에서 제안하지 않은 비교 자료")
+        if area_csv_path is None:
+            raise ValueError("switch_source에는 web이 고른 비교 자료 경로가 필요")
+        session.area_source = source
+        trace.add(session, "rerun", change="switch_source", source=source)
+        return run(session, owner_csv_path, area_csv_path, is_sample, config)
     if kind != "reask":
-        raise ValueError("change.kind는 reupload 또는 reask")
+        raise ValueError("change.kind는 reupload, reask, switch_source 중 하나")
 
     qid = "q_biz" if change.get("question_id") == "q_biz_pick" else change.get("question_id")
     if qid not in slots.QUESTION_OF.values():
