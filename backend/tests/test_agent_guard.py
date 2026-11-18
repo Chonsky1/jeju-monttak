@@ -1,11 +1,15 @@
 """외부 AI 요청 상자·보내기 전 검사 테스트 (G5-1, G6, BE-019)."""
 
+import ast
 import dataclasses
+import inspect
 import unittest
 
 from backend.agent import guard, request, slots
+from backend.agent import run as run_mod
+from backend.agent import session as S
 from backend.engine.contracts import ComparisonResult
-from backend.tests.agent_helpers import SECRET, answer_all, config
+from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, SECRET, FakeAdapter, answer_all, config
 
 
 class GuardTest(unittest.TestCase):
@@ -61,6 +65,25 @@ class GuardTest(unittest.TestCase):
         s.slot_state["area"], s.hold_codes["area"] = slots.HOLD, "AREA_BOUNDARY_MISMATCH"
         self.assertIsNone(request.build(s, "plan").area)
         self.assertNotIn("AREA_BOUNDARY_MISMATCH", request.build(s, "plan").to_json())
+
+
+class HoldPathLocalOnlyTest(unittest.TestCase):
+    """보류 안내·보강 문구(fallback/supplement.json)는 로컬 고정 문구다. 외부 AI로 가지 않는다(데이터 보강 B1 주의사항 해소)."""
+
+    def test_run_module_does_not_import_llm(self):
+        tree = ast.parse(inspect.getsource(run_mod))
+        names = [a.name for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names]
+        self.assertNotIn("llm", names)
+
+    def test_hold_and_reupload_rerun_make_no_llm_call(self):
+        adapter = FakeAdapter()
+        cfg = config(adapter)
+        s, _ = answer_all(cfg)
+        sent = len(adapter.requests)  # 되물음·계획 단계 호출은 여기까지
+        held = S.run(s, OWNER_MISSING_APR, AREA, True, cfg)
+        self.assertEqual(held.kind, "hold")
+        S.rerun(s, {"kind": "reupload"}, cfg, OWNER_NORMAL, AREA, True)
+        self.assertEqual(len(adapter.requests), sent)
 
 
 if __name__ == "__main__":
