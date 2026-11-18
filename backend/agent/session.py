@@ -253,6 +253,8 @@ def rerun(session, change, config, owner_csv_path=None, area_csv_path=None, is_s
         source = change.get("source")
         if source not in session.pending.get("switch_sources", []):
             raise ValueError("보류 안내에서 제안하지 않은 비교 자료")
+        if source == session.area_source:
+            raise ValueError("지금 쓰는 비교 자료와 같음")  # 같은 자료로 다시 돌리면 같은 보류가 나고 재판정 횟수만 준다
         if area_csv_path is None:
             raise ValueError("switch_source에는 web이 고른 비교 자료 경로가 필요")
         session.area_source = source

@@ -44,6 +44,15 @@ class SwitchSourceTest(unittest.TestCase):
             S.rerun(self.s, {"kind": "switch_source", "source": "sample"}, self.cfg, OWNER_NORMAL, None, True)
         self.assertIsNone(self.s.area_source)
 
+    def test_same_source_as_current_is_refused(self):
+        # 바꾼 자료로도 보류가 난 뒤, 같은 자료로 다시 바꾸려는 요청
+        held = S.rerun(self.s, {"kind": "switch_source", "source": "sample"}, self.cfg, OWNER_MISSING_APR, AREA, True)
+        self.assertEqual(held.kind, "hold")
+        holds, trace_len = self.s.holds, len(self.s.trace)
+        with self.assertRaises(ValueError):
+            S.rerun(self.s, {"kind": "switch_source", "source": "sample"}, self.cfg, OWNER_NORMAL, AREA, True)
+        self.assertEqual((self.s.holds, len(self.s.trace), self.s.area_source), (holds, trace_len, "sample"))
+
     def test_unknown_kind_still_refused(self):
         with self.assertRaises(ValueError):
             S.rerun(self.s, {"kind": "other"}, self.cfg, OWNER_NORMAL, AREA, True)
