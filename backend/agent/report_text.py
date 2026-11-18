@@ -50,6 +50,25 @@ def _tail(result):
     return lines
 
 
+def final_hold(hold_codes):
+    """최종 보류 문장(B6). supplement.json의 headline·need만 쓴다. 수치를 넣지 않는다(D2)."""
+    table = slots.load("fallback/supplement.json")
+    rules = [table["rules"][c] for c in dict.fromkeys(hold_codes) if c in table["rules"]]
+    tpl = table["final_hold"]
+    if not rules:
+        return [tpl["plain"]]
+    return [
+        tpl["reason"].format(headline=" ".join(r["headline"] for r in rules)),
+        tpl["need"].format(need=", ".join(r["need"] for r in rules)),
+    ]
+
+
+def switch_limits(area_wider=False, biz_wider=False):
+    """기준이 다른 비교 자료로 바꿨을 때의 한계 문장(B6). 무엇이 넓은지는 호출하는 쪽(B4)이 등록표로 정한다."""
+    table = slots.load("fallback/supplement.json")["switch_limits"]
+    return [table[k] for k, on in (("area_wider", area_wider), ("biz_wider", biz_wider)) if on]
+
+
 def render_trend(result):
     """동네 흐름만 본 결과(area_trend, reference_only)를 문장으로. 내 가게 숫자는 없다."""
     if result.status != STATUS_REFERENCE_ONLY:

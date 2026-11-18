@@ -8,7 +8,7 @@ web이 runs/<run_id>/session.json에 두었다가 from_dict()로 다시 넘긴�
 import uuid
 from dataclasses import asdict, dataclass, field
 
-from . import clarify, plan as plan_mod, run as run_mod, slots, trace
+from . import clarify, plan as plan_mod, report_text, run as run_mod, slots, trace
 
 MAX_RERUNS = slots.load("fallback/supplement.json")["max_reruns"]  # 보류 뒤 재판정 상한(B5). 질문 반복 상한(max_asks)과 별개
 
@@ -227,6 +227,7 @@ def run(session, owner_csv_path, area_csv_path, is_sample, config):
     result.reruns_left = MAX_RERUNS + 1 - session.holds
     if result.reruns_left == 0:
         result.hold_guide = []  # 최종 보류: 더 제안하지 않는다
+        result.sentences = report_text.final_hold(r["code"] for r in result.comparison["hold_reasons"])
         trace.add(session, "final_hold")
     return result
 

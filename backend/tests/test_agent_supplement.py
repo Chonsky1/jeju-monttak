@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 from backend.agent import session as S
-from backend.agent import slots
+from backend.agent import report_text, slots
 from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, FakeAdapter, answer_all, config
 
 
@@ -87,6 +87,7 @@ class RerunLimitTest(unittest.TestCase):
         first = S.run(self.s, OWNER_MISSING_APR, AREA, True, self.cfg)
         self.assertEqual((first.kind, first.reruns_left), ("hold", 2))
         self.assertTrue(first.hold_guide)
+        self.assertEqual(first.sentences, [])  # 최종 보류 전에는 문장 없이 안내만
         second = self._hold()
         self.assertEqual((second.reruns_left, bool(second.hold_guide)), (1, True))
         final = self._hold()
@@ -94,6 +95,10 @@ class RerunLimitTest(unittest.TestCase):
         c = final.comparison
         self.assertEqual((c["my_change_pct"], c["area_change_pct"], c["gap_pp"]), (None, None, None))
         self.assertIn({"step": "final_hold"}, self.s.trace)
+        codes = [r["code"] for r in c["hold_reasons"]]
+        self.assertEqual(final.sentences, report_text.final_hold(codes))
+        self.assertTrue(final.sentences[0].startswith("이번에는 비교하지 않았어요. 이유: "))
+        self.assertTrue(final.sentences[1].startswith("다음 자료가 있으면 비교할 수 있어요: "))
 
     def test_no_run_after_final_hold(self):
         S.run(self.s, OWNER_MISSING_APR, AREA, True, self.cfg)
@@ -138,6 +143,44 @@ class RerunLimitTest(unittest.TestCase):
         data = self.s.to_dict()
         data.pop("holds")
         self.assertEqual(S.AgentSession.from_dict(data).holds, 0)
+
+
+class FinalHoldTextTest(unittest.TestCase):
+    """B6: 최종 보류 문장과 자료를 바꿨을 때의 한계 문장."""
+
+    def setUp(self):
+        self.table = slots.load("fallback/supplement.json")
+
+    def test_uses_table_text_only(self):
+        rule = self.table["rules"]["INSUFFICIENT_COMMON_MONTHS"]
+        self.assertEqual(report_text.final_hold(["INSUFFICIENT_COMMON_MONTHS"]), [
+            f"이번에는 비교하지 않았어요. 이유: {rule['headline']}",
+            f"다음 자료가 있으면 비교할 수 있어요: {rule['need']}",
+        ])
+
+    def test_several_codes_joined_once_each(self):
+        out = report_text.final_hold(["TOTAL_UNCERTAIN", "AREA_BOUNDARY_MISMATCH", "TOTAL_UNCERTAIN"])
+        self.assertEqual(len(out), 2)
+        self.assertEqual(out[1].count(self.table["rules"]["TOTAL_UNCERTAIN"]["need"]), 1)
+        self.assertIn(self.table["rules"]["AREA_BOUNDARY_MISMATCH"]["need"], out[1])
+
+    def test_unknown_code_gives_plain_sentence(self):
+        self.assertEqual(report_text.final_hold(["NOT_A_CODE"]), [self.table["final_hold"]["plain"]])
+        self.assertEqual(report_text.final_hold([]), [self.table["final_hold"]["plain"]])
+
+    def test_no_banned_phrases_for_every_code(self):
+        for code in self.table["rules"]:
+            for line in report_text.final_hold([code]):
+                self.assertFalse(report_text.has_banned(line), (code, line))
+
+    def test_switch_limits(self):
+        lim = self.table["switch_limits"]
+        self.assertEqual(report_text.switch_limits(), [])
+        self.assertEqual(report_text.switch_limits(area_wider=True), [lim["area_wider"]])
+        self.assertEqual(report_text.switch_limits(True, True), [lim["area_wider"], lim["biz_wider"]])
+        for line in report_text.switch_limits(True, True):
+            self.assertFalse(report_text.has_banned(line))
+            self.assertIn("참고로만", line)
 
 
 if __name__ == "__main__":
