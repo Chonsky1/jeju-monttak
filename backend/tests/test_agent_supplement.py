@@ -6,9 +6,11 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from backend.agent import session as S
-from backend.agent import report_text, slots
+from backend.agent import report_text, run, slots
+from backend.engine.contracts import ComparisonResult, HoldReason
 from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, FakeAdapter, answer_all, config
 
 
@@ -152,6 +154,56 @@ class RerunLimitTest(unittest.TestCase):
         data = self.s.to_dict()
         data.pop("holds")
         self.assertEqual(S.AgentSession.from_dict(data).holds, 0)
+
+
+class ExplainHoldTableTest(unittest.TestCase):
+    """B4 일부: supplement.json 순서에서 쓸 수 있는 첫 후보 1개를 사유마다 고른다."""
+
+    def setUp(self):
+        self.cfg = config()
+        self.table = slots.load("fallback/supplement.json")
+
+    def _area_hold(self, pending=None, area_source=None):
+        s, _ = answer_all(self.cfg, {"q_area": "not_listed"})  # → AREA_BOUNDARY_MISMATCH(agent 보류)
+        if pending is not None:
+            s.pending["switch_sources"] = pending
+        s.area_source = area_source
+        return s, S.run(s, OWNER_NORMAL, AREA, True, self.cfg)
+
+    def test_switch_source_skipped_without_offer(self):
+        _, r = self._area_hold()
+        self.assertEqual([(g["action"], g["question_id"]) for g in r.hold_guide], [("reask", "q_area")])
+
+    def test_switch_source_first_when_offered(self):
+        _, r = self._area_hold(["sample"])
+        want = self.table["rules"]["AREA_BOUNDARY_MISMATCH"]["any"][0]
+        self.assertEqual(r.hold_guide, [{"code": "AREA_BOUNDARY_MISMATCH", "action": "switch_source",
+                                         "text": want["text"], "question_id": None}])
+
+    def test_current_source_not_offered_again(self):
+        _, r = self._area_hold(["sample"], area_source="sample")
+        self.assertEqual(r.hold_guide[0]["action"], "reask")
+
+    def test_one_guide_per_reason(self):
+        held = ComparisonResult(status="hold", hold_reasons=[
+            HoldReason(code="INSUFFICIENT_COMMON_MONTHS", fix="엔진 문장"),
+            HoldReason(code="TOTAL_UNCERTAIN", fix=""),
+        ])
+        guide = run.explain_hold(held, offered=["sample"])
+        self.assertEqual([(g["code"], g["action"]) for g in guide],
+                         [("INSUFFICIENT_COMMON_MONTHS", "reupload"), ("TOTAL_UNCERTAIN", "reupload")])
+        self.assertEqual(guide[0]["text"], "엔진 문장")  # 기본 동작과 같으면 engine fix를 쓴다
+        self.assertEqual(guide[1]["text"], self.table["rules"]["TOTAL_UNCERTAIN"]["unknown"][0]["text"])
+
+    def test_no_candidate_is_final_hold(self):
+        s, _ = answer_all(self.cfg, {"q_changes": "opened"})  # → STATUS_OR_CHANNEL_CHANGE, 후보는 흐름 보기뿐
+        with mock.patch("backend.agent.slots.tool_available", lambda name: name != "area_trend"):
+            r = S.run(s, OWNER_NORMAL, AREA, True, self.cfg)
+        self.assertEqual((r.kind, r.hold_guide, r.reruns_left), ("hold", [], 0))
+        self.assertEqual(r.sentences, report_text.final_hold(["STATUS_OR_CHANNEL_CHANGE"]))
+        self.assertIsNone(r.comparison["my_change_pct"])
+        with self.assertRaises(ValueError):
+            S.rerun(s, {"kind": "reask", "question_id": "q_changes"}, self.cfg)
 
 
 class FinalHoldTextTest(unittest.TestCase):

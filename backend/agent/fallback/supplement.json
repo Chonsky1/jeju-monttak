@@ -1,5 +1,5 @@
 {
-  "_about": "보류(hold) 뒤 보강 후보 표. 데이터 보강 1단계 B1(11/18, 담당 B). 보류 코드마다, 빠진 쪽(missing_side)마다 시도할 보강 동작을 순서대로 적는다. 실제 후보는 run.py(B4)가 이 순서에서 지금 쓸 수 있는 것만 골라 최대 max_candidates개를 hold_guide에 넣는다. 보강 후보 고르기에는 외부 AI를 쓰지 않는다(D1·D8). 이 파일의 문구(headline·need·text·final_hold)는 로컬 고정 문구다. 외부 AI로 보내거나 다듬지 않고, 외부 AI 문장 검사(report_text.safe_text, 숫자 금지)를 거치지 않는다. 그래서 '6개월' 같은 규칙 설명 숫자를 써도 된다(테스트 test_agent_guard HoldPathLocalOnlyTest). 문구는 초안이고 C가 다듬는다. fallback/questions.json의 rerun과 같은 동작은 그 문구를 그대로 옮겼다.",
+  "_about": "보류(hold) 뒤 보강 후보 표. 데이터 보강 1단계 B1(11/18, 담당 B). 보류 코드마다, 빠진 쪽(missing_side)마다 시도할 보강 동작을 순서대로 적는다. run.explain_hold(B4)가 보류 사유마다 이 순서에서 지금 쓸 수 있는 첫 후보 1개를 골라 hold_guide에 넣는다(전체 최대 max_candidates개). 쓸 수 있는 후보가 하나도 없으면 최종 보류(final_hold 문장). 보강 후보 고르기에는 외부 AI를 쓰지 않는다(D1·D8). 이 파일의 문구(headline·need·text·final_hold)는 로컬 고정 문구다. 외부 AI로 보내거나 다듬지 않고, 외부 AI 문장 검사(report_text.safe_text, 숫자 금지)를 거치지 않는다. 그래서 '6개월' 같은 규칙 설명 숫자를 써도 된다(테스트 test_agent_guard HoldPathLocalOnlyTest). 문구는 초안이고 C가 다듬는다. fallback/questions.json의 rerun과 같은 동작은 그 문구를 그대로 옮겼다.",
   "version": "0.1-draft",
   "max_candidates": 3,
   "max_reruns": 2,
@@ -201,8 +201,7 @@
           "action": "suggest_trend_only",
           "text": "가게 변화가 있던 기간이라 같은 기준으로 비교하기 어려워요. 대신 동네·업종 흐름을 먼저 보여 드릴까요?"
         }
-      ],
-      "no_candidate_text": "가게 변화 뒤 6개월 자료가 쌓이면 다시 진단해 보세요."
+      ]
     }
   },
   "final_hold": {

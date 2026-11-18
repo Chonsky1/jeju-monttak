@@ -224,6 +224,8 @@ def run(session, owner_csv_path, area_csv_path, is_sample, config):
     if result.kind != "hold":
         return result
     session.holds += 1
+    if not result.hold_guide:  # 쓸 수 있는 보강 후보가 없음(B4): 남은 횟수와 상관없이 최종 보류
+        session.holds = MAX_RERUNS + 1
     result.reruns_left = MAX_RERUNS + 1 - session.holds
     if result.reruns_left == 0:
         result.hold_guide = []  # 최종 보류: 더 제안하지 않는다

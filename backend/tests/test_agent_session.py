@@ -51,11 +51,11 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(r.comparison["hold_reasons"][0]["code"], "STATUS_OR_CHANNEL_CHANGE")
         self.assertTrue(r.comparison["export_check"]["passed"])
         self.assertIsNone(r.comparison["my_change_pct"])
-        # area_trend가 있으면 흐름 보기 제안(q_purpose로 돌아가 '흐름만'), 없으면 안내만(v3)
+        # area_trend가 있으면 흐름 보기 제안(q_purpose로 돌아가 '흐름만'), 없으면 후보 없음 → 안내 없음(B4: 최종 보류)
         self.assertEqual((r.hold_guide[0]["action"], r.hold_guide[0]["question_id"]), ("suggest_trend_only", "q_purpose"))
         with mock.patch("backend.agent.slots.tool_available", lambda name: name != "area_trend"):
             held = ComparisonResult(status="hold", hold_reasons=run.check_answers(s))
-            self.assertEqual(run.explain_hold(held)[0]["action"], "guide_only")
+            self.assertEqual(run.explain_hold(held), [])
 
     def test_extra_choice_hold_goes_to_reask(self):
         cfg = self.cfg

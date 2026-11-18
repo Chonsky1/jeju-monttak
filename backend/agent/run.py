@@ -27,23 +27,47 @@ def check_answers(session):
     return [HoldReason(code=c, fix=rerun[c]["text"]) for c in unique]
 
 
-def explain_hold(result, trend=False):
-    """hold_reasons마다 사장님이 할 일 {code, action, text, question_id}. engine의 fix가 있으면 그 문장을 쓴다.
+def _usable(candidate, actions, offered, area_and_biz):
+    """후보를 지금 쓸 수 있는지. switch_source는 제안할 자료가 있을 때만(B4), 흐름 보기는 도구와 동네·업종이 있을 때만."""
+    if candidate["action"] == "switch_source":
+        return bool(offered)
+    need = actions[candidate["action"]].get("requires_tool")
+    if need and not (slots.tool_available(need) and area_and_biz):
+        return False
+    return True
 
+
+def explain_hold(result, trend=False, offered=(), area_and_biz=True):
+    """hold_reasons마다 사장님이 할 일 1개 {code, action, text, question_id} (데이터 보강 B4 일부).
+
+    supplement.json의 후보 순서에서 지금 쓸 수 있는 첫 후보를 고른다(사유당 1개, 화면 모양 유지).
+    빠진 쪽은 엔진이 아직 알려 주지 않아 missing_side.default(unknown) 순서를 쓴다(B9 대기).
+    고른 동작이 기존 기본 동작(questions.json rerun)과 같고 engine fix가 있으면 그 문장을 쓴다.
+    쓸 수 있는 후보가 없는 사유는 안내를 내지 않는다. 안내가 하나도 없으면 session.run()이 최종 보류로 끝낸다.
     trend=True(동네 흐름만): 다시 올릴 파일이 없으므로 동네를 다시 고르게 한다(engine fix도 "다른 동네나 업종").
     """
+    table = slots.load("fallback/supplement.json")
     rerun = slots.load("fallback/questions.json")["rerun"]
+    side = table["missing_side"]["default"]
     guide = []
     for reason in result.hold_reasons:
         if trend:
             guide.append({"code": reason.code, "action": "reask", "text": reason.fix, "question_id": "q_area"})
             continue
-        rule = rerun.get(reason.code, {"action": "reupload", "text": reason.fix})
-        action, text = rule["action"], reason.fix or rule["text"]
-        if rule.get("requires_tool") and not slots.tool_available(rule["requires_tool"]):
-            action, text = rule["fallback_action"], rule["fallback_text"]
-        guide.append({"code": reason.code, "action": action, "text": text, "question_id": rule.get("question_id")})
-    return guide
+        rule = table["rules"].get(reason.code)
+        if rule is None:  # 표에 없는 코드: 지금까지처럼 다시 올리기
+            guide.append({"code": reason.code, "action": "reupload", "text": reason.fix, "question_id": None})
+            continue
+        found = next((c for c in rule.get("any", rule.get(side, []))
+                      if _usable(c, table["actions"], offered, area_and_biz)), None)
+        if found is None:
+            continue
+        action = found["action"]
+        default = rerun.get(reason.code, {})
+        text = reason.fix if reason.fix and action == default.get("action") else found["text"]
+        qid = found.get("question_id") or table["actions"][action]["rerun"].get("question_id")
+        guide.append({"code": reason.code, "action": action, "text": text, "question_id": qid})
+    return guide[: table["max_candidates"]]
 
 
 def _result(kind, plan, session, **extra):
@@ -55,7 +79,11 @@ def _result(kind, plan, session, **extra):
 def _finish_hold(result, plan, session, trend=False):
     result = export_check(result)
     trace.add(session, "tool", tool="explain_hold")
-    return _result("hold", plan, session, comparison=result.to_dict(), hold_guide=explain_hold(result, trend))
+    # 제안할 자료 목록은 A의 candidates()가 생기면 보류마다 새로 채운다(B4 ③). 지금 쓰는 자료는 빼고 본다
+    offered = [s for s in session.pending.get("switch_sources", []) if s != session.area_source]
+    area_and_biz = bool(session.slots.get("area") and session.slots.get("biz_cd"))
+    guide = explain_hold(result, trend, offered, area_and_biz)
+    return _result("hold", plan, session, comparison=result.to_dict(), hold_guide=guide)
 
 
 def _card_offer(result, session):
