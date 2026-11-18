@@ -1,11 +1,14 @@
-"""데이터 보강 재실행 테스트 (1단계 B2: switch_source).
+"""데이터 보강 재실행 테스트 (1단계 B2: switch_source, B5: 재판정 상한).
 
 실행 (레포 루트에서): python -m unittest discover -s backend/tests -t .
 """
 
+import tempfile
 import unittest
+from pathlib import Path
 
 from backend.agent import session as S
+from backend.agent import slots
 from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, FakeAdapter, answer_all, config
 
 
@@ -63,6 +66,78 @@ class SwitchSourceLocalOnlyTest(unittest.TestCase):
         S.rerun(s, {"kind": "switch_source", "source": "sample"}, cfg, OWNER_NORMAL, AREA, True)
         self.assertGreater(sent, 0)  # 어댑터가 실제로 켜져 있었음
         self.assertEqual(len(adapter.requests), sent)
+
+
+class RerunLimitTest(unittest.TestCase):
+    """B5: 보류 뒤 재판정은 MAX_RERUNS(2)번까지. 세 번째 보류가 최종 보류다."""
+
+    def setUp(self):
+        self.cfg = config()
+        self.s, _ = answer_all(self.cfg)
+
+    def _hold(self):
+        return S.rerun(self.s, {"kind": "reupload"}, self.cfg, OWNER_MISSING_APR, AREA, True)
+
+    def test_limit_is_two_and_separate_from_max_asks(self):
+        self.assertEqual(S.MAX_RERUNS, 2)
+        self.assertEqual(slots.load("fallback/supplement.json")["max_reruns"], S.MAX_RERUNS)
+        self.assertEqual(slots.load("fallback/questions.json")["max_asks"], 2)  # 값만 같고 설정은 따로
+
+    def test_third_hold_is_final_without_guide(self):
+        first = S.run(self.s, OWNER_MISSING_APR, AREA, True, self.cfg)
+        self.assertEqual((first.kind, first.reruns_left), ("hold", 2))
+        self.assertTrue(first.hold_guide)
+        second = self._hold()
+        self.assertEqual((second.reruns_left, bool(second.hold_guide)), (1, True))
+        final = self._hold()
+        self.assertEqual((final.kind, final.reruns_left, final.hold_guide), ("hold", 0, []))
+        c = final.comparison
+        self.assertEqual((c["my_change_pct"], c["area_change_pct"], c["gap_pp"]), (None, None, None))
+        self.assertIn({"step": "final_hold"}, self.s.trace)
+
+    def test_no_run_after_final_hold(self):
+        S.run(self.s, OWNER_MISSING_APR, AREA, True, self.cfg)
+        self._hold()
+        self._hold()
+        with self.assertRaises(ValueError):
+            S.rerun(self.s, {"kind": "reupload"}, self.cfg, OWNER_NORMAL, AREA, True)
+        self.s.pending["switch_sources"] = ["sample"]
+        with self.assertRaises(ValueError):
+            S.rerun(self.s, {"kind": "switch_source", "source": "sample"}, self.cfg, OWNER_NORMAL, AREA, True)
+        self.assertIsNone(self.s.area_source)  # 거절 전에 상태가 바뀌지 않음
+        with self.assertRaises(ValueError):
+            S.rerun(self.s, {"kind": "reask", "question_id": "q_area"}, self.cfg)
+
+    def test_result_after_two_holds_still_allowed(self):
+        S.run(self.s, OWNER_MISSING_APR, AREA, True, self.cfg)
+        self._hold()
+        r = S.rerun(self.s, {"kind": "reupload"}, self.cfg, OWNER_NORMAL, AREA, True)
+        self.assertEqual(r.kind, "result")
+        self.assertIsNone(r.reruns_left)
+
+    def test_file_error_does_not_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bad = Path(tmp) / "owner.csv"
+            bad.write_text("month,sales\n202101,1\n", encoding="utf-8")
+            err = S.run(self.s, str(bad), AREA, True, self.cfg)
+        self.assertEqual(err.kind, "error")
+        self.assertEqual(self.s.holds, 0)
+
+    def test_final_hold_makes_no_llm_call(self):
+        adapter = FakeAdapter()
+        cfg = config(adapter)
+        s, _ = answer_all(cfg)
+        sent = len(adapter.requests)
+        S.run(s, OWNER_MISSING_APR, AREA, True, cfg)
+        for _ in range(2):
+            S.rerun(s, {"kind": "reupload"}, cfg, OWNER_MISSING_APR, AREA, True)
+        self.assertGreater(sent, 0)
+        self.assertEqual(len(adapter.requests), sent)
+
+    def test_old_session_dict_without_holds_loads(self):
+        data = self.s.to_dict()
+        data.pop("holds")
+        self.assertEqual(S.AgentSession.from_dict(data).holds, 0)
 
 
 if __name__ == "__main__":
