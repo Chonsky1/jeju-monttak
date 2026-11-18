@@ -1,17 +1,21 @@
-"""데이터 보강 재실행 테스트 (1단계 B2: switch_source, B5: 재판정 상한).
+"""데이터 보강 재실행 테스트 (1단계 B2 switch_source, B3 흐름 보기, B4 보류 안내, B5 재판정 상한, B6 최종 보류 문장, B7 계획, B8 전송 경계, B11 외부 AI 독립).
 
 실행 (레포 루트에서): python -m unittest discover -s backend/tests -t .
 """
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 from backend.agent import session as S
+from backend.agent import plan as plan_mod
 from backend.agent import report_text, run, slots
 from backend.engine.contracts import ComparisonResult, HoldReason
-from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, FakeAdapter, answer_all, config
+from backend.tests.agent_helpers import (
+    AREA, OWNER_MISSING_APR, OWNER_NORMAL, SECRET, FakeAdapter, answer_all, config, http_500,
+)
 
 
 class SwitchSourceTest(unittest.TestCase):
@@ -242,6 +246,86 @@ class FinalHoldTextTest(unittest.TestCase):
         for line in report_text.switch_limits(True, True):
             self.assertFalse(report_text.has_banned(line))
             self.assertIn("참고로만", line)
+
+
+class TrendOnlyRerunTest(unittest.TestCase):
+    """B3: 보류 안내의 suggest_trend_only를 그대로 따라가면 동네 흐름 결과(reference_only)까지 간다."""
+
+    def test_follow_guide_to_trend_result(self):
+        cfg = config()
+        s, _ = answer_all(cfg, {"q_changes": "opened"})
+        held = S.run(s, OWNER_NORMAL, AREA, True, cfg)
+        guide = held.hold_guide[0]
+        self.assertEqual((guide["action"], guide["question_id"]), ("suggest_trend_only", "q_purpose"))
+        s, step = S.rerun(s, {"kind": "reask", "question_id": guide["question_id"]}, cfg)
+        self.assertEqual(step.question_id, "q_purpose")
+        self.assertNotIn("changes", s.slots)  # 목적에 딸린 답(매출 종류·가게 변화)은 비워져 보류가 다시 나지 않는다
+        self.assertEqual((s.slots["area"], s.slots["biz_cd"]), ("샘플동", "S00000"))  # 동네·업종은 그대로
+        s, step = S.answer(s, "q_purpose", cfg, value="trend_only")
+        self.assertEqual(step.kind, "ready")
+        r = S.run(s, None, AREA, True, cfg)
+        self.assertEqual((r.kind, r.plan_id, r.comparison["status"]), ("result", "trend_only", "reference_only"))
+        self.assertEqual(s.holds, 1)  # 흐름 결과는 보류가 아니라 재판정 횟수를 쓰지 않는다
+
+
+class SupplementPlanCheckTest(unittest.TestCase):
+    """B7: 보강 재실행은 계획을 새로 만들지 않는다. candidates는 계획 도구가 아니다."""
+
+    def test_rerun_keeps_validated_plan(self):
+        cfg = config()
+        s, _ = answer_all(cfg)
+        S.run(s, OWNER_MISSING_APR, AREA, True, cfg)
+        before = s.plan
+        s.pending["switch_sources"] = ["sample"]
+        S.rerun(s, {"kind": "switch_source", "source": "sample"}, cfg, OWNER_MISSING_APR, AREA, True)
+        S.rerun(s, {"kind": "reupload"}, cfg, OWNER_NORMAL, AREA, True)
+        self.assertIs(s.plan, before)
+        self.assertEqual(plan_mod.validate(s.plan, s), (True, []))
+
+    def test_candidates_is_not_a_plan_tool(self):
+        cfg = config()
+        s, _ = answer_all(cfg)
+        bad = dict(s.plan, steps=[{"tool": "candidates"}, *s.plan["steps"]])
+        ok, violations = plan_mod.validate(bad, s)
+        self.assertFalse(ok)
+        self.assertTrue(violations)
+
+
+class SupplementSendBoundaryTest(unittest.TestCase):
+    """B8: 비교 자료 코드·사장님 파일명이 보강 재실행 뒤 외부 AI 요청에 들어가지 않는다."""
+
+    def test_source_and_filename_never_sent(self):
+        adapter = FakeAdapter()
+        cfg = config(adapter)
+        s, _ = answer_all(cfg)
+        with tempfile.TemporaryDirectory() as tmp:
+            owner = Path(tmp) / f"{SECRET}_매출.csv"
+            shutil.copy(OWNER_MISSING_APR, owner)
+            S.run(s, str(owner), AREA, True, cfg)
+            s.pending["switch_sources"] = [SECRET]
+            S.rerun(s, {"kind": "switch_source", "source": SECRET}, cfg, str(owner), AREA, True)
+        sent = len(adapter.requests)
+        s, step = S.rerun(s, {"kind": "reask", "question_id": "q_area"}, cfg)  # 이 뒤로 외부 AI가 다시 불린다
+        s, step = S.answer(s, step.question_id, cfg, value="샘플동")
+        self.assertGreater(len(adapter.requests), sent)
+        self.assertFalse(any(SECRET in body for body in adapter.bodies))
+
+
+class SupplementAiIndependentTest(unittest.TestCase):
+    """B11: 외부 AI를 끄거나 막혀도 보류 안내·재판정·최종 보류 결과가 같다."""
+
+    @staticmethod
+    def _flow(cfg):
+        s, _ = answer_all(cfg)
+        out = [S.run(s, OWNER_MISSING_APR, AREA, True, cfg)]
+        out += [S.rerun(s, {"kind": "reupload"}, cfg, OWNER_MISSING_APR, AREA, True) for _ in range(2)]
+        return [(r.kind, r.hold_guide, r.sentences, r.reruns_left, r.comparison) for r in out]
+
+    def test_same_result_off_and_blocked(self):
+        off = self._flow(config())
+        blocked = self._flow(config(FakeAdapter(http_500())))
+        self.assertEqual(off, blocked)
+        self.assertEqual([x[3] for x in off], [2, 1, 0])
 
 
 if __name__ == "__main__":
