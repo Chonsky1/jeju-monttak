@@ -8,6 +8,7 @@ import unittest
 from backend.agent import session as S
 from backend.agent import slots
 from backend.tests.agent_helpers import (
+    start_asking,
     AREA, OWNER_MISSING_APR, OWNER_NORMAL, SECRET, FakeAdapter, answer_all, config, http_500,
 )
 
@@ -74,12 +75,12 @@ class FallbackTest(unittest.TestCase):
 
     def test_banned_text_replaced(self):
         fake = FakeAdapter(router(clarify={"next_question_id": "q_area", "text": "매출 하락 원인은 동네예요", "made_by": "llm"}))
-        _, step = S.start("sales_drop", config(fake))
+        _, step = start_asking("sales_drop", config(fake))
         self.assertEqual((step.made_by, step.text), ("llm", slots.questions()["q_area"]["text"]))
 
     def test_question_outside_candidates_ignored(self):
         fake = FakeAdapter(router(clarify={"next_question_id": "q_changes", "made_by": "llm"}))
-        _, step = S.start("sales_drop", config(fake))
+        _, step = start_asking("sales_drop", config(fake))
         self.assertEqual((step.question_id, step.made_by), ("q_area", "rule"))
 
 
@@ -89,7 +90,7 @@ class BoundaryTest(unittest.TestCase):
     def test_secret_never_sent(self):
         fake = FakeAdapter(router(plan=good_plan))
         cfg = config(fake)
-        s, step = S.start("sales_drop", cfg)
+        s, step = start_asking("sales_drop", cfg)
         s, step = S.answer(s, "q_area", cfg, other_text=SECRET)  # 기타 입력
         s, step = S.answer(s, "q_area", cfg, other_text="샘플")
         while step.kind == "question":

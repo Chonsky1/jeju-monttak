@@ -56,12 +56,18 @@
     return (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + unit;  // 계산 없이 소수 첫째 자리 표기와 부호만
   }
 
+  // 내용 길이를 알 수 없어 큰 임시 캔버스에 먼저 그려 끝 y를 얻고, 그 높이에 맞춰 다시 그린다
   function draw(d) {
+    const end = paint(d, 4000).end;
+    return paint(d, Math.max(H, end + 40 + 68 + M)).canvas;
+  }
+
+  function paint(d, height) {
     const r = d.result, s = STATUS[r.status];
     const canvas = document.createElement("canvas");
-    canvas.width = W; canvas.height = H;
+    canvas.width = W; canvas.height = height;
     const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, height);
     ctx.textBaseline = "top"; ctx.fillStyle = "#3a3f3c";
     let y = M;
 
@@ -129,7 +135,7 @@
     y += 160;
 
     // 7. 증감률 막대 2개 (0 기준선 위아래, 길이는 값에 비례만)
-    const vals = [Number(r.my_change_pct), Number(r.area_change_pct)];
+    const vals = [Number(r.my_change_pct) || 0, Number(r.area_change_pct) || 0];  // 값이 없으면(동네 흐름만) 0 막대
     const maxAbs = Math.max(...vals.map(Math.abs), 1);
     const half = 150, base = y + half;
     ctx.strokeStyle = "#adb5bd"; ctx.beginPath(); ctx.moveTo(M, base); ctx.lineTo(W - M, base); ctx.stroke();
@@ -147,13 +153,14 @@
     // 8. 결과 문장
     font(ctx, 30);
     for (const t of d.sentences) y = wrap(ctx, t, M, y, W - 2 * M, 46) + 8;
+    const end = y;
 
     // 9. 바닥글
     font(ctx, 22); ctx.fillStyle = "#5c5f58";
     const foot = ["이 보고서는 증감률을 같은 기준으로 비교한 것이며, 매출 변화의 원인을 단정하지 않습니다.",
                   "만든 곳: 몬딱가게 (제주 AI·빅데이터 활용 AI Agent)"];
-    foot.forEach((t, i) => ctx.fillText(t, M, H - M - 60 + i * 34));
-    return canvas;
+    foot.forEach((t, i) => ctx.fillText(t, M, Math.max(end + 40, height - M - 60) + i * 34));
+    return { canvas, end };
   }
 
   function today() {

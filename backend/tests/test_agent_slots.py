@@ -9,7 +9,7 @@ from unittest import mock
 
 from backend.agent import session as S
 from backend.agent import slots
-from backend.tests.agent_helpers import SECRET, config
+from backend.tests.agent_helpers import SECRET, config, start_asking
 
 
 class BizChoicesTest(unittest.TestCase):
@@ -39,7 +39,7 @@ class ClarifyTest(unittest.TestCase):
         self.cfg = config()
 
     def test_one_candidate_needs_confirm(self):
-        s, step = S.start("sales_drop", self.cfg)
+        s, step = start_asking("sales_drop", self.cfg)
         s, step = S.answer(s, "q_area", self.cfg, value="샘플동")
         s, step = S.answer(s, "q_biz", self.cfg, other_text="백반")
         self.assertEqual((step.kind, step.question_id), ("confirm", "q_biz_confirm"))
@@ -49,7 +49,7 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(step.question_id, "q_purpose")
 
     def test_two_candidates_ask_pick(self):
-        s, step = S.start("sales_drop", self.cfg)
+        s, step = start_asking("sales_drop", self.cfg)
         s, step = S.answer(s, "q_area", self.cfg, value="샘플동")
         s, step = S.answer(s, "q_biz", self.cfg, other_text="식료품 가게")
         self.assertEqual(step.question_id, "q_biz_pick")
@@ -60,7 +60,7 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(s.hold_codes["biz_cd"], "MULTIPLE_BIZ_MAPPING")
 
     def test_no_infinite_loop_on_unknown_area(self):
-        s, step = S.start("sales_drop", self.cfg)
+        s, step = start_asking("sales_drop", self.cfg)
         asks = 0
         while step.question_id == "q_area":
             asks += 1
@@ -70,14 +70,14 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(s.hold_codes["area"], "AREA_BOUNDARY_MISMATCH")
 
     def test_extra_choice_area(self):
-        s, step = S.start("sales_drop", self.cfg)
+        s, step = start_asking("sales_drop", self.cfg)
         self.assertEqual(step.extra_choice, {"label": "목록에 없어요", "value": "not_listed"})
         s, step = S.answer(s, "q_area", self.cfg, value="not_listed")
         self.assertEqual(s.slot_state["area"], slots.HOLD)
         self.assertEqual((step.kind, step.hold_now), ("ready", True))  # SH-023
 
     def test_area_label_has_city(self):
-        _, step = S.start("sales_drop", config())
+        _, step = start_asking("sales_drop", config())
         self.assertIn({"label": "제주시 연동", "value": "제주시 연동"}, step.choices)
 
     def test_unavailable_choices_hidden(self):
@@ -88,20 +88,20 @@ class ClarifyTest(unittest.TestCase):
             self.assertEqual([c["value"] for c in slots.choices_for("q_amount_kind", False)], ["card", "total"])
 
     def test_other_text_not_kept(self):
-        s, step = S.start("sales_drop", self.cfg)
+        s, step = start_asking("sales_drop", self.cfg)
         s, step = S.answer(s, "q_area", self.cfg, other_text=SECRET)
         s, step = S.answer(s, "q_area", self.cfg, other_text="애월 " + SECRET)
         self.assertNotIn(SECRET, json.dumps(s.to_dict(), ensure_ascii=False))
 
     def test_wrong_input_rejected(self):
-        s, step = S.start("sales_drop", self.cfg)
+        s, step = start_asking("sales_drop", self.cfg)
         with self.assertRaises(ValueError):
             S.answer(s, "q_biz", self.cfg, value="S00000")  # 지금 묻는 질문이 아님
         with self.assertRaises(ValueError):
             S.answer(s, "q_area", self.cfg, value="서울")  # 선택지 밖
 
     def test_unsupported_concern(self):
-        _, step = S.start("rent_up", self.cfg)
+        _, step = start_asking("rent_up", self.cfg)
         self.assertEqual(step.kind, "unsupported")
 
 

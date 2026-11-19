@@ -7,7 +7,7 @@ import json
 import urllib.error
 from pathlib import Path
 
-from backend.agent import session as S
+from backend.agent import session as S, slots
 from backend.agent.config import AgentConfig
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -53,10 +53,21 @@ def config(adapter=None, **kw):
     return AgentConfig(enabled=True, sample_mode=True, adapter=adapter, **kw)
 
 
+def start_asking(concern_type, cfg):
+    """샘플 모드는 동네·업종이 고정(FIX2)이라, 사전·보류 흐름 테스트용으로 두 슬롯을 비워 다시 묻게 한다."""
+    s, step = S.start(concern_type, cfg)
+    if step.kind == "unsupported":
+        return s, step
+    for slot in ("area", "biz_cd"):
+        s.slots.pop(slot, None)
+        s.slot_state[slot] = slots.EMPTY
+    return s, S._next(s, cfg)
+
+
 def answer_all(cfg, overrides=None):
     """questions 순서대로 끝까지 답한다. (session, 마지막 Step)."""
     answers = dict(ANSWERS, **(overrides or {}))
-    s, step = S.start("sales_drop", cfg)
+    s, step = start_asking("sales_drop", cfg)
     while step.kind == "question":
         s, step = S.answer(s, step.question_id, cfg, value=answers[step.question_id])
     return s, step

@@ -8,7 +8,7 @@ from unittest import mock
 from backend.agent import report_text, run
 from backend.engine.contracts import ComparisonResult
 from backend.agent import session as S
-from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, answer_all, config
+from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, answer_all, config, start_asking
 
 
 class CardOfferTest(unittest.TestCase):
@@ -69,7 +69,7 @@ class FlowTest(unittest.TestCase):
 
     def test_extra_choice_hold_goes_to_reask(self):
         cfg = self.cfg
-        s, step = S.start("sales_drop", cfg)
+        s, step = start_asking("sales_drop", cfg)
         s, step = S.answer(s, "q_area", cfg, value="not_listed")
         self.assertEqual((step.kind, step.hold_now), ("ready", True))  # SH-023: 남은 질문 없이 바로 보류 안내
         self.assertIn({"question_id": "q_area", "question": "가게가 어느 동네에 있나요?", "label": "목록에 없어요"},
@@ -120,7 +120,7 @@ class FlowTest(unittest.TestCase):
                 self.assertFalse(report_text.has_banned(line), line)
 
     def test_ai_mode_reflects_config(self):
-        s, _ = S.start("sales_drop", self.cfg)
+        s, _ = start_asking("sales_drop", self.cfg)
         self.assertEqual(s.ai_mode, "off")
 
 

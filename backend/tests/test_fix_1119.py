@@ -9,14 +9,14 @@ from pathlib import Path
 from backend.agent import session as S
 from backend.agent.slots import load
 from backend.engine.pipeline import area_trend
-from backend.tests.agent_helpers import AREA, FakeAdapter, answer_all, config
+from backend.tests.agent_helpers import AREA, FakeAdapter, answer_all, config, start_asking
 
 
 class MissHelpTest(unittest.TestCase):
     def test_other_text_not_in_dictionary_explains_reason_once(self):
         cfg = config()
         miss_help = load("fallback/questions.json")["miss_help"]
-        s, step = S.start("sales_drop", cfg)
+        s, step = start_asking("sales_drop", cfg)
         self.assertEqual(step.question_id, "q_area")
         s, step = S.answer(s, "q_area", cfg, other_text="한림읍")
         self.assertEqual((step.question_id, step.help), ("q_area", miss_help))
@@ -26,7 +26,7 @@ class MissHelpTest(unittest.TestCase):
 
     def test_second_miss_holds_without_notice(self):
         cfg = config()
-        s, _ = S.start("sales_drop", cfg)
+        s, _ = start_asking("sales_drop", cfg)
         S.answer(s, "q_area", cfg, other_text="한림읍")
         s, step = S.answer(s, "q_area", cfg, other_text="한림읍")
         self.assertNotEqual(step.question_id, "q_area")
@@ -55,7 +55,7 @@ class OffTopicTextTest(unittest.TestCase):
     def _step(self, text):
         # q_amount_kind까지 답한 뒤 AI가 q_amount_kind 문장을 주는 경우
         fake = FakeAdapter(lambda req: {"next_question_id": "q_amount_kind", "text": text, "made_by": "llm"})
-        s, step = S.start("sales_drop", config())
+        s, step = start_asking("sales_drop", config())
         cfg = config(fake)
         for qid, value in (("q_area", "샘플동"), ("q_biz", "S00000"), ("q_purpose", "area_vs_me")):
             s, step = S.answer(s, qid, config(), value=value)
@@ -78,7 +78,7 @@ class HoldNowTest(unittest.TestCase):
 
     def test_not_listed_area(self):
         cfg = config()
-        s, step = S.start("sales_drop", cfg)
+        s, step = start_asking("sales_drop", cfg)
         s, step = S.answer(s, "q_area", cfg, value="not_listed")
         self.assertEqual((step.kind, step.hold_now), ("ready", True))
         r = S.run(s, None, None, False, cfg)

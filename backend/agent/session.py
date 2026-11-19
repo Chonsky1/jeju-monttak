@@ -158,6 +158,10 @@ def start(concern_type, config, run_id=None):
         text = slots.load("fallback/questions.json")["unsupported_concern"]["text"]
         return session, Step(kind="unsupported", text=text)
     trace.add(session, "start", status="ok")
+    if config.sample_mode:  # 샘플은 샘플동·샘플업종 고정이라 묻지 않는다
+        for slot, value in (("area", "샘플동"), ("biz_cd", "S00000")):
+            session.slots[slot] = value
+            session.slot_state[slot] = slots.FILLED
     return session, _next(session, config)
 
 
