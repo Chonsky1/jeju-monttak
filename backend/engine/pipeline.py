@@ -5,6 +5,7 @@
 지역 파일은 월 합계 형식(engine E3, prepare_hub 결과 또는 샘플)이다.
 """
 
+from . import biz_map
 from .compare import compare, trend
 from .csv_io import read_csv_rows
 from .export_check import export_check
@@ -19,6 +20,7 @@ LIMIT_SAMPLE = "샘플 기능 검증 데이터입니다."
 SOURCE_LABELS = {
     "sample": "샘플 동네 데이터",
     "hub_mashup": "제주데이터허브 매쉬업",
+    "bc_card": "제주관광빅데이터플랫폼 「제주 권역별 카드 소비」",  # 11/19 C 결정(SH-019)
 }
 
 
@@ -41,6 +43,10 @@ def _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_samp
             "period": f"{months[0]}~{months[-1]}",
             "unit": "원",
         })
+        if source_code == "bc_card":
+            bc = biz_map.bc_of(biz_cd)
+            guess = " 업종 대응은 공식 목록에 없어 추정한 것입니다." if not bc["confirmed"] else ""
+            result.limits.append(f"동네 자료는 BC카드 큰 분류 「{bc['bc_nm']}」 전체 합계입니다(세부 업종 구분 없음).{guess}")
 
 
 def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, is_sample):

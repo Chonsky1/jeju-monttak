@@ -10,42 +10,18 @@ import csv
 import os
 import tempfile
 import unittest
-from decimal import Decimal
 from pathlib import Path
 
 from backend.agent import session as S
-from backend.engine import biz_map
+from backend.engine import bc
 from backend.engine.mashup import build_area_series
 from backend.engine.prepare_hub import RAW_PATTERN, write_area_csv
 from backend.tests.agent_helpers import answer_all, config
 
 DATA_DIR = os.environ.get("JEJU_DATA_DIR")
-BC_PATTERN = "BC카드*업종별*.csv"
 AREA, BIZ = "제주시 연동", "I56111"
-BC_SOURCE = "bc_card"  # 등록표 코드 가정(A가 확정)
+BC_SOURCE = bc.SOURCE
 OWNER_MONTHS = ("202604", "202605", "202606", "202607", "202608", "202609")  # 허브(~202105) 밖, BC(~202610) 안
-
-
-def _write_bc_area_csv(bc_path, out_path):
-    """BC카드 원본 → 표준 지역 CSV(동네 1곳·BC 큰 분류 1개, 월 합계).
-
-    shortcut: 테스트 전용 변환. BC 큰 분류(음식점업) 합계를 세세분류 코드(I56111) 행으로 쓴다.
-    A의 등록표 변환이 생기면 그것으로 바꾼다. 같은 키에 행이 여러 개라 모두 더한다(합산이 맞는지 팀 확인 필요).
-    """
-    city, dong = AREA.split(" ", 1)
-    bc_nm = biz_map.bc_of(BIZ)["bc_nm"]
-    months = {}
-    with open(bc_path, encoding="utf-8-sig", newline="") as f:
-        for row in csv.DictReader(f):
-            if row["읍면동명"] == dong and row["지역명"].startswith(city) and row["업종명"] == bc_nm:
-                ym = row["기준연월"]
-                months[ym] = months.get(ym, Decimal(0)) + Decimal(row["소비금액(원)"].replace(",", ""))
-    with open(out_path, "w", encoding="utf-8-sig", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(("ym", "area", "biz_cd", "amount", "source"))
-        for ym in sorted(months):
-            w.writerow((ym, AREA, BIZ, str(months[ym]), BC_SOURCE))
-    return len(months)
 
 
 @unittest.skipUnless(DATA_DIR, "JEJU_DATA_DIR이 없으면 건너뜀(실제 공개 데이터 필요)")
@@ -57,7 +33,7 @@ class PeriodMismatchScenarioTest(unittest.TestCase):
         cls.hub_csv = tmp / "hub_area.csv"
         write_area_csv(build_area_series(sorted(data.glob(RAW_PATTERN)), BIZ, [AREA]), cls.hub_csv)
         cls.bc_csv = tmp / "bc_area.csv"
-        cls.bc_months = _write_bc_area_csv(next(data.glob(BC_PATTERN)), cls.bc_csv)
+        cls.bc_months = bc.write_bc_area_csv(bc.find_raw(data), AREA, BIZ, cls.bc_csv)
         cls.owner_csv = tmp / "owner.csv"
         with open(cls.owner_csv, "w", encoding="utf-8", newline="") as f:
             w = csv.writer(f)

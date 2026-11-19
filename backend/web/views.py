@@ -16,6 +16,7 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from backend.agent import config as agent_config, session as agent_session
+from backend.engine import bc
 from backend.engine.errors import EngineError
 from backend.engine.pipeline import diagnose
 
@@ -37,6 +38,7 @@ MAX_CHOICE_LEN = 50
 SAMPLE_AREA = ("샘플동", "S00000")
 SAMPLE_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "sample_area_series.csv"
 HUB_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "hub_area_series.csv"  # BE-002 결정 후 생성
+RAW_DATA_DIR = settings.BASE_DIR / "backend" / "data" / "raw"  # 공개 데이터 원본(git 무시, ZIP에는 넣음). BC카드 원본을 여기서 찾는다
 
 # "샘플로 먼저 해 보기": 파일 없이 sample 값만 보내면 동봉 샘플 매출 파일을 쓴다(심사·시연용)
 SAMPLE_OWNER_CSV = {
@@ -58,10 +60,19 @@ def _error(code, status=400, run_id=None, line=None):
     return JsonResponse({"run_id": run_id, "error": {"code": code, "line": line}}, status=status)
 
 
-def _pick_area_csv(area, biz_cd):
-    """(지역 파일 경로, 샘플 여부)를 고른다. 없으면 (None, False)."""
+def _pick_area_csv(area, biz_cd, run_dir):
+    """(지역 파일 경로, 샘플 여부)를 고른다. 없으면 (None, False).
+
+    순서: 샘플 → BC카드(메인 데이터, SH-016) → 허브 매쉬업 월 합계. BC는 원본에서 그 동네·업종만 뽑아 실행 폴더에 쓴다.
+    """
     if (area, biz_cd) == SAMPLE_AREA:
         return SAMPLE_AREA_CSV, True
+    bc_raw = bc.find_raw(RAW_DATA_DIR)
+    if bc_raw and area and biz_cd:
+        bc_csv = run_dir / "area_bc.csv"
+        if bc.write_bc_area_csv(bc_raw, area, biz_cd, bc_csv):
+            return bc_csv, False
+        bc_csv.unlink()
     if HUB_AREA_CSV.exists():
         return HUB_AREA_CSV, False
     return None, False
@@ -112,12 +123,12 @@ def api_diagnose(request):
     if kind not in OWNER_AMOUNT_KINDS:
         return _error(BAD_CHOICE)
 
-    area_csv, is_sample = _pick_area_csv(area, biz_cd)
-    if area_csv is None:
-        return _error(AREA_DATA_NOT_READY)
-
     # 2) 실행 ID 폴더에 저장. 원래 파일명은 쓰지 않는다. 샘플도 복사해 두어 삭제 경로를 같게 한다.
     run_id, run_dir = new_run_dir()
+    area_csv, is_sample = _pick_area_csv(area, biz_cd, run_dir)
+    if area_csv is None:
+        shutil.rmtree(run_dir, ignore_errors=True)
+        return _error(AREA_DATA_NOT_READY)
     owner_csv = run_dir / "owner.csv"
     if upload is None:
         shutil.copyfile(SAMPLE_OWNER_CSV[sample], owner_csv)
@@ -200,7 +211,7 @@ def _run_agent(request, run_dir, session, sample_mode, call):
     if isinstance(owner_csv, JsonResponse):
         return owner_csv
     area, biz_cd = session.slots.get("area"), session.slots.get("biz_cd")
-    area_csv, is_sample = _pick_area_csv(area, biz_cd)
+    area_csv, is_sample = _pick_area_csv(area, biz_cd, run_dir)
     if area_csv is None and area and biz_cd:  # 동네·업종이 비어 있으면(보류) agent가 파일을 읽기 전에 보류로 끝낸다
         return _error(AREA_DATA_NOT_READY)
     try:
