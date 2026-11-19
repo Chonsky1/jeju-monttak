@@ -74,7 +74,7 @@
       el("div", { class: "welcome-actions" },
         btn("내 가게 확인하기", () => startAgent(), "btn-primary"),
         btn("샘플로 해 보기", sampleScreen)),
-      el("p", { class: "welcome-preparation" }, "준비물 · 연속 6개월의 월별 매출 CSV"),
+      el("p", { class: "welcome-preparation" }, "준비물 · 연속 6개월의 월별 매출 파일(엑셀에서 CSV로 저장한 것)"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
@@ -138,7 +138,7 @@
 
   // 서버가 준 step의 kind에 따라 화면을 고른다
   function showStep(step) {
-    if (step.kind === "question") return questionScreen(step);
+    if (step.kind === "question" || step.kind === "confirm") return questionScreen(step);  // confirm: 업종 '기타' 확인 질문
     if (step.kind === "ready") {
       if (needsFile() && !st.isSample && !st.file) return uploadScreen(() => confirmScreen(step));
       return confirmScreen(step);
@@ -171,8 +171,6 @@
     const meta = M.questions.find((x) => x.question_id === step.question_id) || {};
     const why = step.why || meta.why;
     const answer = async (value, label, isOther) => {
-      st.answers[step.question_id] = { value, label };
-      if (!st.history.includes(step.question_id)) st.history.push(step.question_id);
       const fields = { run_id: st.runId, question_id: step.question_id };
       fields[isOther ? "other_text" : "value"] = value;
       let data;
@@ -182,6 +180,15 @@
         return errorScreen("NETWORK");
       }
       if (data.error) return errorScreen(data.error.code, data.error.line);
+      // 서버가 답을 못 알아듣고 같은 질문을 다시 물으면 답을 저장하지 않고 안내한다
+      if (data.step.kind === "question" && data.step.question_id === step.question_id) {
+        st.retryNotice = data.step.help || "입력하신 답을 목록에서 찾지 못했어요. 목록에서 고르거나 '목록에 없어요'를 눌러 주세요.";
+        return showStep(data.step);
+      }
+      if (meta.ask_if) {  // q_biz_confirm·q_biz_pick은 진단서 칸이 없어 저장하지 않는다
+        st.answers[step.question_id] = { value, label };
+        if (!st.history.includes(step.question_id)) st.history.push(step.question_id);
+      }
       showStep(data.step);
     };
     const body = [
@@ -236,6 +243,10 @@
     const main = el("section", { class: "q-main" });
     while (screen.firstChild) main.append(screen.firstChild);
     if (why) main.querySelector("h2").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, why)));
+    if (st.retryNotice) {  // 같은 질문이 다시 온 안내: 제목 바로 아래, '왜 묻나요?' 위
+      main.querySelector("h2").after(el("p", { class: "alert alert-warning py-2", role: "status" }, st.retryNotice));
+      st.retryNotice = null;
+    }
 
     const asked = M.questions.filter((x) => st.answers[x.question_id] || x.ask_if(st.answers) || x.question_id === step.question_id);
     const qList = el("li", { class: "q-list", "aria-label": "질문 진행" }, ...asked.map((x) =>
@@ -283,6 +294,7 @@
     show("매출 파일을 올려 주세요.",
       el("label", { class: "form-label", for: "owner-file" }, "CSV 파일 고르기"), input,
       el("ul", { class: "small text-secondary mt-2" },
+        el("li", {}, "CSV는 엑셀에서 \"다른 이름으로 저장\" → 파일 형식 \"CSV UTF-8\"을 고르면 만들어져요."),
         el("li", {}, "CSV 파일만 올릴 수 있어요. 엑셀은 \"다른 이름으로 저장 → CSV\"로 바꿔 주세요."),
         el("li", {}, "필요한 칸: ym(연월, 예: 202104), amount(매출액)")),
       msg,
@@ -303,6 +315,7 @@
         el("span", { class: "name" }, a.question),
         el("span", { class: "value" }, a.label),
         btn("고칠래요", () => fix(a.question_id), "btn-sm btn-outline-secondary")))),
+      !st.isSample && st.file ? el("p", { class: "small text-secondary" }, "올린 파일: " + st.file.name) : null,
       el("p", { class: "fw-bold" }, "이 순서로 진단할게요."),
       el("ol", {}, ...step.plan_summary.map((s) => el("li", {}, s))),
       btn("진단 시작", diagnose, "btn-primary btn-lg"));
@@ -366,7 +379,7 @@
   };
   function pct(v, unit) {
     if (v === null || v === undefined) return "-";
-    return (Number(v) > 0 ? "+" : "") + v + unit;  // 값은 서버 그대로, 부호만 붙인다
+    return (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + unit;  // 계산 없이 소수 첫째 자리 표기와 부호만
   }
 
   // ── 6. 결과 (kind=result) ──
@@ -394,14 +407,15 @@
         el("span", { class: "status status-" + r.status }, STATUS_LABEL[r.status]),
         el("p", {}, STATUS_MEANING[r.status] || "")),
       evidence(r),
-      el("div", { class: "numbers" },
+      el("div", { class: "numbers" + (r.status === "reference_only" ? " numbers-ref" : "") },
         el("div", {}, el("div", { class: "num" }, pct(r.my_change_pct, "%")), el("div", { class: "label" }, "내 가게")),
         el("div", {}, el("div", { class: "num" }, pct(r.area_change_pct, "%")), el("div", { class: "label" }, "동네·업종")),
         el("div", { class: "gap" }, el("div", { class: "num" }, pct(r.gap_pp, "%p")), el("div", { class: "label" }, "차이"))),
+      r.gap_pp !== null && r.gap_pp !== undefined
+        ? el("p", { class: "small text-secondary mt-2" }, "차이는 내 가게 증감률에서 동네·업종 증감률을 뺀 값이에요. +이면 같은 기간 동네·업종보다 더 늘었다(덜 줄었다)는 뜻이고, 그 이유까지 알려 주지는 않아요.") : null,
       el("div", { class: "sentences" }, ...step.sentences.map((s) => el("p", {}, s))),
       el("div", { class: "d-flex flex-wrap gap-2 mt-4" },
-        saveBtn,
-        el("button", { type: "button", class: "btn btn-outline-secondary", disabled: true }, "동네 카드 보기 — 준비 중")),
+        saveBtn),
       note,
       el("details", { class: "more" }, el("summary", {}, "어떻게 비교했나요?"),
         el("ul", {}, ...agentLines(st.agent).map((t) => el("li", {}, t)))));
@@ -422,6 +436,32 @@
     }
     showResult(data);
   }
+  // 보류 뒤 "동네 흐름만 보기": 목적 질문을 다시 열어 trend_only로 답하고 바로 진단한다
+  async function trendNow(questionId) {
+    setStep(3);
+    show("진단하고 있어요", el("div", { class: "spinner-border", role: "status" }, el("span", { class: "visually-hidden" }, "진단 중")));
+    let data;
+    try {
+      data = await api("/api/agent/rerun", { run_id: st.runId, kind: "reask", question_id: questionId || "q_purpose" });
+      let step = data.step;
+      if (!data.error && step.kind === "question" && step.question_id === "q_purpose") {
+        const c = step.choices.find((x) => x.value === "trend_only");
+        if (c) {
+          st.answers.q_purpose = { value: c.value, label: c.label };
+          data = await api("/api/agent/answer", { run_id: st.runId, question_id: "q_purpose", value: "trend_only" });
+          step = data.step;
+        }
+      }
+      if (data.error) return errorScreen(data.error.code, data.error.line);
+      if (step.kind === "ready") {
+        st.agent = { answers: step.answers, plan_why: step.why, made_by: step.made_by };
+        return diagnose();
+      }
+      showStep(step);
+    } catch (e) {
+      errorScreen("NETWORK");
+    }
+  }
   function holdScreen(r) {
     showChrome(r.plan_made_by);
     setStep(3);
@@ -429,13 +469,13 @@
       if (g.action === "reupload" && st.isSample) { st.sample = "normal"; return rerunUpload({ sample: "normal" }); }  // 샘플은 고를 파일이 없다: 빠진 달을 채운 샘플로 재진단
       if (g.action === "reupload") { st.file = null; return uploadScreen(() => rerunUpload({ owner_file: st.file })); }
       if (g.action === "reask") return fix(g.question_id);
-      fix(g.question_id || "q_purpose");  // suggest_trend_only
+      trendNow(g.question_id);  // suggest_trend_only
     };
     const label = (g) => g.action === "reupload" && st.isSample ? "빠진 달 채운 샘플로 다시 진단" : ACTION_LABEL[g.action];
     const guides = r.hold_guide || [];
     show("지금 자료로는 비교하기 어려워요.",
       el("span", { class: "status status-hold" }, "보류"),
-      guides.length && typeof r.reruns_left === "number"
+      guides.some((g) => g.action === "reupload" || g.action === "reask") && typeof r.reruns_left === "number"
         ? el("p", { class: "small text-secondary" }, `다시 시도할 수 있는 횟수: ${r.reruns_left}번`) : null,
       ...guides.map((g) => el("div", { class: "card card-body my-3" },
         el("p", {}, g.text),
@@ -475,14 +515,31 @@
   }
 
   // ── 끝내기: 이번 실행 데이터 삭제 ──
-  document.getElementById("end-btn").addEventListener("click", async () => {
+  // FE-018: 브라우저 confirm 대신 화면 안 확인 상자
+  const endBtn = document.getElementById("end-btn");
+  function endDialog() {
+    if (document.querySelector(".end-dialog")) return;
     const ask = st.unsavedReport
       ? "보고서를 저장하지 않았어요. 그래도 끝낼까요? (올린 파일과 결과가 지워집니다)"
       : "이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?";
-    if (!confirm(ask)) return;
-    try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
-    startScreen();
-  });
+    const close = () => { box.remove(); document.removeEventListener("keydown", onKey); endBtn.focus(); };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    const keep = btn("계속 쓰기", close, "btn-outline-secondary");
+    const box = el("div", { class: "end-dialog" },
+      el("div", { class: "card", role: "dialog", "aria-modal": "true", "aria-labelledby": "end-dialog-text" },
+        el("p", { id: "end-dialog-text" }, ask),
+        el("div", { class: "d-flex flex-wrap gap-2 justify-content-end" },
+          btn("끝내기", async () => {
+            box.remove(); document.removeEventListener("keydown", onKey);
+            try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
+            startScreen();
+          }, "btn-primary"),
+          keep)));
+    document.addEventListener("keydown", onKey);
+    document.body.append(box);
+    keep.focus();
+  }
+  endBtn.addEventListener("click", endDialog);
 
   startScreen();
 })();

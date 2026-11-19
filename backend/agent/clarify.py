@@ -27,6 +27,7 @@ def _step(session, config, question_id, text, made_by):
     q = slots.questions()[question_id]
     extra = q.get("extra_choice")
     session.current = question_id
+    notice = session.pending.pop("miss_notice", None)  # 목록 밖 답으로 다시 묻는 경우에만 이유를 알린다
     return Step(
         kind="question",
         question_id=question_id,
@@ -35,7 +36,7 @@ def _step(session, config, question_id, text, made_by):
         extra_choice={"label": extra["label"], "value": extra["value"]} if extra else None,
         allow_other=bool(q.get("allow_other")),
         made_by=made_by,
-        help=q.get("help"),
+        help=slots.load("fallback/questions.json")["miss_help"] if notice == question_id else q.get("help"),
     )
 
 

@@ -160,6 +160,8 @@ def _miss(session, qid, slot):
     if session.misses[qid] >= max_asks:
         extra = slots.questions()[qid]["extra_choice"]
         _hold(session, slot, extra["sets_agent_hold"], qid)
+    else:
+        session.pending["miss_notice"] = qid  # 다시 묻는 질문의 help에 안내 문구를 한 번 붙인다(clarify._step이 지움)
 
 
 def answer(session, question_id, config, value=None, other_text=None):
