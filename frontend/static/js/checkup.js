@@ -13,7 +13,7 @@
   // ── 상태 ──
   let st;
   function reset() {
-    st = { isSample: false, sample: null, runId: null, answers: {}, history: [], file: null, unsavedReport: false };
+    st = { isSample: false, sample: null, runId: null, answers: {}, history: [], file: null, unsavedReport: false, aiUsed: false };
     showChrome(null);
   }
 
@@ -50,8 +50,9 @@
     });
   }
   function showChrome(madeBy) {
+    if (madeBy === "llm") st.aiUsed = true;  // AI가 만든 질문이 한 번이라도 오면 이 진단은 AI를 쓰는 중(업종 확인·계획은 규칙이어도 안내하지 않음)
     document.getElementById("sample-badge").hidden = !st.isSample;
-    document.getElementById("ai-notice").hidden = madeBy !== "rule";
+    document.getElementById("ai-notice").hidden = madeBy !== "rule" || st.aiUsed;
   }
   function csrfToken() {
     const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
@@ -134,6 +135,7 @@
 
   // ── 서버 Agent 연결 (/api/agent/*) ──
   async function startAgent() {
+    screen.querySelectorAll("button").forEach((b) => { b.disabled = true; });  // 응답을 기다리는 몇 초 동안 다시 눌러 시작이 두 번 나가지 않게
     let data;
     try {
       data = await api("/api/agent/start", st.isSample ? { sample: "1" } : {});
@@ -433,7 +435,9 @@
     const lines = agent.answers.filter((a) => !["q_area", "q_biz"].includes(a.question_id))
       .map((a) => `${a.question}: ${a.label}`);
     if (agent.plan_why) lines.push(`비교 방법: ${agent.plan_why}`);
-    lines.push(agent.made_by === "llm" ? "진행: AI가 질문과 비교 방법을 골랐어요" : "진행: AI 도움 없이 기본 질문으로 진행했어요");
+    lines.push(agent.made_by === "llm" ? "진행: AI가 질문과 비교 방법을 골랐어요"
+      : st.aiUsed ? "진행: AI가 질문을 골랐고, 비교 방법은 기본 규칙으로 정했어요"
+      : "진행: AI 도움 없이 기본 질문으로 진행했어요");
     return lines;
   }
 
