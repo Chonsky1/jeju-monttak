@@ -96,7 +96,10 @@ def _card_offer(result, session):
 def _execute_trend(plan, session, area_csv_path, is_sample):
     """area_trend 계획: 사장님 자료 없이 동네·업종 흐름만(SH-012 ④, A의 area_trend)."""
     try:
-        result = area_trend(area_csv_path, session.slots["area"], session.slots["biz_cd"], is_sample=is_sample)
+        result = area_trend(
+            area_csv_path, session.slots["area"], session.slots["biz_cd"],
+            is_sample=is_sample, span=int(session.slots.get("span") or 3),
+        )
     except EngineError as exc:
         trace.add(session, "tool", tool="area_trend", status="error", codes=[exc.code])
         return _result("error", plan, session, error_code=exc.code)
@@ -136,6 +139,7 @@ def execute(plan, session, owner_csv_path, area_csv_path, is_sample):
             session.slots["biz_cd"],
             session.slots["owner_amount_kind"],
             is_sample=is_sample,
+            span=int(session.slots.get("span") or 3),
         )
     except EngineError as exc:
         trace.add(session, "tool", tool="diagnose", status="error", codes=[exc.code])

@@ -107,7 +107,7 @@ def render_trend(result):
     return [
         f"같은 동네·업종 카드 이용액이 {verdict}",
         f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}",
-        f"같은 동네·업종 카드 이용액: 최근 3개월이 직전 3개월보다 {_pct(a)}%",
+        f"같은 동네·업종 카드 이용액: 최근 {result.span_months}개월이 직전 {result.span_months}개월보다 {_pct(a)}%",
         *_tail(result),
     ]
 
@@ -128,7 +128,7 @@ def render(result):
             f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}"
         )
         sentences.append(
-            f"최근 3개월(내 가게) {_pct(m)}%, "
+            f"최근 {result.span_months}개월(내 가게) {_pct(m)}%, "
             f"같은 동네·업종 {_pct(a)}%, 차이 {_pct(g)}%p"
         )
         if m is not None and a is not None and (m < 0 or (g is not None and g < 0)):

@@ -52,6 +52,7 @@ class ComparisonResult:
 
     status: str
     period: Period = None
+    span_months: int = None
     my_change_pct: Decimal = None
     area_change_pct: Decimal = None
     gap_pp: Decimal = None
@@ -71,6 +72,7 @@ class ComparisonResult:
             "period": None
             if self.period is None
             else {"recent": list(self.period.recent), "prior": list(self.period.prior)},
+            "span_months": self.span_months,
             "my_change_pct": num(self.my_change_pct),
             "area_change_pct": num(self.area_change_pct),
             "gap_pp": num(self.gap_pp),
