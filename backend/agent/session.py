@@ -8,7 +8,9 @@ web이 runs/<run_id>/session.json에 두었다가 from_dict()로 다시 넘긴�
 import uuid
 from dataclasses import asdict, dataclass, field
 
-from . import clarify, plan as plan_mod, run as run_mod, slots, trace
+from . import clarify, plan as plan_mod, report_text, run as run_mod, slots, trace
+
+MAX_RERUNS = slots.load("fallback/supplement.json")["max_reruns"]  # 보류 뒤 재판정 상한(B5). 질문 반복 상한(max_asks)과 별개
 
 
 @dataclass
@@ -20,11 +22,13 @@ class AgentSession:
     hold_codes: dict = field(default_factory=dict)  # 슬롯 → agent 보류 코드
     asked: list = field(default_factory=list)  # 답을 받은 질문 id(순서대로)
     misses: dict = field(default_factory=dict)  # 질문 id → 맞지 않은 기타 입력 횟수
-    pending: dict = field(default_factory=dict)  # biz_candidates: 사전 매칭 후보 업종코드
+    pending: dict = field(default_factory=dict)  # biz_candidates: 사전 매칭 후보 업종코드, switch_sources: 바꿀 수 있는 비교 자료 코드(B4가 채움)
     current: object = None  # 지금 화면에 나간 질문 id
     plan: object = None
     llm_calls: int = 0
     ai_mode: str = "off"  # "on"이면 외부 AI 사용 설정, "off"면 규칙 기반(R18 안내 문구용)
+    area_source: object = None  # switch_source로 고른 비교 자료 코드(등록표 source). None이면 web 기본 자료
+    holds: int = 0  # 이 세션에서 나온 보류 결과 수(데이터 보강 B5). 첫 보류 + 재판정 MAX_RERUNS번까지
     trace: list = field(default_factory=list)
 
     def to_dict(self):
@@ -63,6 +67,7 @@ class AgentResult:
     hold_guide: list = field(default_factory=list)  # [{code, action, text, question_id}]
     card_offer: bool = False
     error_code: object = None
+    reruns_left: object = None  # 보류 뒤 남은 재판정 횟수(B5). 0인 보류는 최종 보류이고 hold_guide가 비어 있다
     trace: list = field(default_factory=list)
 
     def to_dict(self):
@@ -213,7 +218,20 @@ def run(session, owner_csv_path, area_csv_path, is_sample, config):
     """G3. 계획 실행. web이 정한 실행 폴더 안 경로를 받는다. session은 trace가 늘어난 채로 web이 다시 저장한다."""
     if session.plan is None:
         raise ValueError("계획이 없음. 질문을 먼저 끝내야 함")
-    return run_mod.execute(session.plan, session, owner_csv_path, area_csv_path, is_sample)
+    if session.holds > MAX_RERUNS:
+        raise ValueError("재판정 상한을 넘음. 최종 보류로 끝난 세션")
+    result = run_mod.execute(session.plan, session, owner_csv_path, area_csv_path, is_sample)
+    if result.kind != "hold":
+        return result
+    session.holds += 1
+    if not result.hold_guide:  # 쓸 수 있는 보강 후보가 없음(B4): 남은 횟수와 상관없이 최종 보류
+        session.holds = MAX_RERUNS + 1
+    result.reruns_left = MAX_RERUNS + 1 - session.holds
+    if result.reruns_left == 0:
+        result.hold_guide = []  # 최종 보류: 더 제안하지 않는다
+        result.sentences = report_text.final_hold(r["code"] for r in result.comparison["hold_reasons"])
+        trace.add(session, "final_hold")
+    return result
 
 
 def rerun(session, change, config, owner_csv_path=None, area_csv_path=None, is_sample=False):
@@ -221,14 +239,31 @@ def rerun(session, change, config, owner_csv_path=None, area_csv_path=None, is_s
 
     {"kind": "reupload"}: 답은 그대로 두고 diagnose()부터 → AgentResult
     {"kind": "reask", "question_id": ...}: 그 질문과 딸린 질문을 비우고 계획을 초기화 → 다음 Step
+    {"kind": "switch_source", "source": ...}: 답은 그대로 두고 비교 자료만 바꿔 진단부터 → AgentResult
     진단 전 "고칠래요"도 reask를 쓴다.
+
+    switch_source(데이터 보강 B2): source는 보류 안내에서 제안한 코드(session.pending["switch_sources"])만 받는다.
+    source → 파일 경로는 web이 등록표로 정해 area_csv_path로 넘긴다(agent는 파일 위치를 고르지 않는다).
     """
+    if session.holds > MAX_RERUNS:
+        raise ValueError("재판정 상한을 넘음. 최종 보류로 끝난 세션")  # B5: 상태를 바꾸기 전에 막는다
     kind = change.get("kind")
     if kind == "reupload":
         trace.add(session, "rerun", change="reupload")
         return run(session, owner_csv_path, area_csv_path, is_sample, config)
+    if kind == "switch_source":
+        source = change.get("source")
+        if source not in session.pending.get("switch_sources", []):
+            raise ValueError("보류 안내에서 제안하지 않은 비교 자료")
+        if source == session.area_source:
+            raise ValueError("지금 쓰는 비교 자료와 같음")  # 같은 자료로 다시 돌리면 같은 보류가 나고 재판정 횟수만 준다
+        if area_csv_path is None:
+            raise ValueError("switch_source에는 web이 고른 비교 자료 경로가 필요")
+        session.area_source = source
+        trace.add(session, "rerun", change="switch_source", source=source)
+        return run(session, owner_csv_path, area_csv_path, is_sample, config)
     if kind != "reask":
-        raise ValueError("change.kind는 reupload 또는 reask")
+        raise ValueError("change.kind는 reupload, reask, switch_source 중 하나")
 
     qid = "q_biz" if change.get("question_id") == "q_biz_pick" else change.get("question_id")
     if qid not in slots.QUESTION_OF.values():

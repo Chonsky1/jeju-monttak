@@ -27,6 +27,7 @@ LLM은 **고르기만** 합니다. 다음에 물을 질문을 목록에서 고�
 | `schemas/clarify.schema.json` | 되물음 응답 모양 (다음 질문 id 고르기) | agent, 외부 AI |
 | `schemas/plan.schema.json` | 분석 계획 모양 (도구·갈래·이유) | agent, 외부 AI |
 | `fallback/questions.json` | 질문 6개(선택지 버튼 + 기타 입력), 보류 사유별 다시 할 일 | agent, C(화면 문구) |
+| `fallback/supplement.json` | 데이터 보강(SH-017): 보류 코드 × 빠진 쪽별 보강 후보 순서·문구, 재판정 상한 `max_reruns`, 최종 보류 문장, 자료 변경 한계 문장 | agent, C(화면 문구) |
 | `fallback/tools.json` | 계획이 부를 수 있는 도구 7개와 담당(A·B) | agent, A |
 | `fallback/plans.json` | 답 → 계획 결정표, 기본 계획 4개, 순서 규칙 R1~R10 | agent, 테스트 |
 | `dictionaries/areas.json`, `biz.json` | '기타'로 입력한 말을 동네·업종으로 맞추는 사전(시연 후보만) | agent |
@@ -39,7 +40,7 @@ LLM은 **고르기만** 합니다. 다음에 물을 질문을 목록에서 고�
 | 되물음 | 빈 슬롯을 채움 | 질문 id 고르기·말투 다듬기 | `questions.json`의 order 순서 |
 | 계획 | 슬롯으로 계획 고르기 | `plan.schema.json` 모양으로 응답 → 스키마·R1~R10 검사 | `plans.json` 결정표 |
 | 실행 | `check_answers` → `diagnose()` → 갈래 | 같음 (코드) | 같음 |
-| 보류 | 고칠 방법 안내 → 다시 올리기·다시 묻기 | 같음 | 같음 |
+| 보류 | `supplement.json`에서 사유마다 쓸 수 있는 첫 후보 1개 → 다시 올리기·다시 묻기·흐름 보기·자료 바꾸기. 재판정 최대 2번, 후보가 없거나 상한을 넘으면 최종 보류(안내 없음, 이유·필요한 자료 문장) | 같음 (외부 AI 쓰지 않음) | 같음 |
 | 결과 문장 | 로컬 템플릿 (숫자는 결과에서 그대로) | LLM 쓰지 않음 | 같음 |
 
 ### 정해서 쓴 것 (추천안, 팀 확인 필요)

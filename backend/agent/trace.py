@@ -7,7 +7,7 @@
 ALLOWED_KEYS = {
     "question_id", "plan_id", "made_by", "validated", "violations", "tool", "status",
     "codes", "task", "provider", "ok", "sec", "fail", "fallback", "blocked", "skipped_reason",
-    "agent_hold_reasons", "change",
+    "agent_hold_reasons", "change", "source",
 }
 
 
