@@ -20,6 +20,8 @@
 
 # ===== 원본 대용량 다운로드 =====
 backend/data/raw/
+# 실데이터 변환본(테스트 단계, 제출 ZIP에는 별도로 넣음)
+backend/data/hub_area_series.csv
 
 # ===== Python =====
 __pycache__/
