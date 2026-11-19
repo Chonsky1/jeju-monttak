@@ -12,6 +12,15 @@ from backend.agent import slots
 from backend.tests.agent_helpers import SECRET, config
 
 
+class BizChoicesTest(unittest.TestCase):
+    def test_choices_have_bc_category(self):
+        """업종 선택지에는 BC 큰 분류가 있는 업종만 둔다. 운송업 4개(BC 대응 없음)는 넣지 않는다(11/19 팀 결정)."""
+        from backend.engine import biz_map
+
+        for b in slots.bizs(sample_mode=False):
+            self.assertIsNotNone(biz_map.bc_of(b["biz_cd"]), b["biz_cd"])
+
+
 class MatchTest(unittest.TestCase):
     def test_alias_and_spaces(self):
         self.assertEqual(slots.match("area", " 애 월 "), ["제주시 애월읍"])

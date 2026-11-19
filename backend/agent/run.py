@@ -14,7 +14,7 @@ from . import report_text, slots, trace
 
 CHANGE_HOLD = ("opened", "closed_temp", "channel_change")
 HOLD_CHANGE = "STATUS_OR_CHANNEL_CHANGE"
-SOURCE_PUBLIC = "hub_mashup"  # R7: 카드 저장은 공개 데이터 출처일 때만
+SOURCE_PUBLIC = ("hub_mashup", "bc_card")  # R7: 카드 저장은 공개 데이터 출처일 때만 (BC도 공개 데이터, 11/19)
 
 
 def check_answers(session):
@@ -88,7 +88,7 @@ def _finish_hold(result, plan, session, trend=False):
 
 def _card_offer(result, session):
     # name은 화면용 이름이라 코드 필드 source로 본다(SH-014). source가 없으면 저장 제안 안 함
-    offer = bool(result.sources) and all(s.get("source") == SOURCE_PUBLIC for s in result.sources)
+    offer = bool(result.sources) and all(s.get("source") in SOURCE_PUBLIC for s in result.sources)
     trace.add(session, "tool", tool="offer_card", skipped_reason=None if offer else "not_public_source")
     return offer
 

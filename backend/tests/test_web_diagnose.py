@@ -127,7 +127,8 @@ class DiagnoseApiTest(TestCase):
             lines.append(f"{ym},도민,1,연동,제주시 동지역,음식점업,100")
             lines.append(f"{ym},외국인 관광객,1,연동,제주시 동지역,음식점업,100")
         (raw / "BC카드 개인_업종별 데이터_2020-11~2021-05.csv").write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
-        with mock.patch("backend.web.views.RAW_DATA_DIR", raw):
+        with mock.patch("backend.web.views.RAW_DATA_DIR", raw), \
+                mock.patch("backend.web.views.HUB_AREA_CSV", self.runs_dir / "없음.csv"):
             response = self.post(upload(DATA_DIR / "sample_owner_normal.csv"), area="제주시 연동", biz_cd="I56111")
         self.assertEqual(response.status_code, 200)
         result = response.json()["result"]
@@ -137,6 +138,13 @@ class DiagnoseApiTest(TestCase):
         self.assertEqual(result["sources"][0]["name"], "제주관광빅데이터플랫폼 「제주 권역별 카드 소비」")
         self.assertTrue(any("BC카드 큰 분류 「음식점업」" in t for t in result["limits"]))
         self.assertNotIn("샘플 기능 검증 데이터입니다.", result["limits"])
+
+    def test_owner_period_inside_hub_uses_hub(self):
+        """사장님 매출 마지막 달(2021-05)이 허브 매쉬업 기간 안이면 BC보다 허브를 먼저 쓴다(동봉 hub_area_series.csv)."""
+        response = self.post(upload(DATA_DIR / "sample_owner_normal.csv"), area="제주시 연동", biz_cd="I56111")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["result"]["sources"][0]["source"], "hub_mashup")
+
 
     # ── 요청 방식·보안 ──
 

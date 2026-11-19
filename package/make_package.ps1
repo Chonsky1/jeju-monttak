@@ -5,7 +5,7 @@
     powershell -ExecutionPolicy Bypass -File package\make_package.ps1 -PythonZip <python-3.12.9-embed-amd64.zip 경로> [-DataDir <공개 데이터 폴더>] [-Zip]
 
   -DataDir: 공개 데이터 CSV(허브 매쉬업·허브 업종별 성별 카드·BC카드)를 app\backend\data\raw\ 에 복사한다.
-            레포(GitHub)에는 올리지 않고 묶음에만 넣는다(운영진 답변 11/17: 외부 재배포 불가, ZIP 포함 가능).
+            레포(GitHub)에는 올리지 않고 묶음에만 넣는다(운영진 답변: 허브 11/17·공개 데이터 11/15, ZIP 포함 가능).
 
   결과: build\몬딱가게\ (git에 올라가지 않음). -Zip이면 build\몬딱가게.zip 도 만든다.
   이 파일은 UTF-8(BOM)으로 저장한다(Windows PowerShell 5.1이 한글을 읽도록).
