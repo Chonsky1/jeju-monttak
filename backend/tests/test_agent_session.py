@@ -11,6 +11,16 @@ from backend.agent import session as S
 from backend.tests.agent_helpers import AREA, OWNER_MISSING_APR, OWNER_NORMAL, answer_all, config
 
 
+class CardOfferTest(unittest.TestCase):
+    def test_public_sources_get_offer(self):
+        """R7: 공개 데이터(허브 매쉬업·BC카드) 결과만 동네 카드 저장을 제안한다. 샘플은 제안하지 않는다."""
+        s, _ = answer_all(config())
+        for source, offer in (("hub_mashup", True), ("bc_card", True), ("sample", False)):
+            with self.subTest(source=source):
+                result = ComparisonResult(status="comparable", sources=[{"name": "x", "source": source}])
+                self.assertEqual(run._card_offer(result, s), offer)
+
+
 class FlowTest(unittest.TestCase):
     def setUp(self):
         self.cfg = config()

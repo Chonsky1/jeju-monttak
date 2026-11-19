@@ -8,6 +8,7 @@
 from . import biz_map
 from .compare import compare, trend
 from .csv_io import read_csv_rows
+from .errors import EngineError
 from .export_check import export_check
 from .normalize import normalize_area_series, normalize_owner
 
@@ -47,6 +48,21 @@ def _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_samp
             bc = biz_map.bc_of(biz_cd)
             guess = " 업종 대응은 공식 목록에 없어 추정한 것입니다." if not bc["confirmed"] else ""
             result.limits.append(f"동네 자료는 BC카드 큰 분류 「{bc['bc_nm']}」 전체 합계입니다(세부 업종 구분 없음).{guess}")
+
+
+def last_month(csv_path, area=None, biz_cd=None):
+    """파일의 마지막 연월. area·biz_cd를 주면 지역 파일에서 그 동네·업종만 본다. 없거나 읽을 수 없으면 None.
+
+    web이 지역 자료를 고를 때 쓴다(사장님 기간이 허브 매쉬업 기간 안이면 허브). 읽기 오류는 진단 단계에서 다시 알린다.
+    """
+    try:
+        if area is None:
+            series = normalize_owner(read_csv_rows(csv_path, OWNER_COLUMNS))
+        else:
+            series = normalize_area_series(read_csv_rows(csv_path, AREA_COLUMNS), area, biz_cd)
+    except EngineError:
+        return None
+    return max(series) if series else None
 
 
 def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, is_sample):
