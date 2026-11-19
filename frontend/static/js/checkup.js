@@ -118,7 +118,7 @@
       b.setAttribute("aria-label", label);
       return b;
     };
-    show("샘플로 해 보기",
+    show("샘플로 진행하기",
       el("p", {}, "가짜 매출 자료로 진단이 어떻게 흘러가는지 미리 볼 수 있어요. 두 경우 중 하나를 골라 보세요."),
       el("p", { class: "small text-secondary" }, "샘플은 동네 '샘플동', 업종 '샘플업종', 비교 기간 3개월로 정해져 있어 그 질문은 건너뛰어요."),
       el("div", { class: "card card-body my-3" },
@@ -342,8 +342,8 @@
         el("table", {},
           el("thead", {}, el("tr", {}, el("th", {}, "ym"), el("th", {}, "amount"))),
           el("tbody", {},
-            el("tr", {}, el("td", {}, "202104"), el("td", {}, "3500000")),
-            el("tr", {}, el("td", {}, "202105"), el("td", {}, "3200000")))),
+            el("tr", {}, el("td", {}, "202604"), el("td", {}, "10000000")),
+            el("tr", {}, el("td", {}, "202605"), el("td", {}, "9700000")))),
         el("p", { class: "upload-example-note" }, "ym은 연월 여섯 자리, amount는 그달 매출액(원, 쉼표 없이)이에요.")),
       msg,
       el("div", { class: "mt-3" }, btn("다음", () => {
@@ -562,7 +562,7 @@
     ENCODING_UNKNOWN: "파일 글자를 읽지 못했어요. 엑셀에서 \"CSV UTF-8\"로 다시 저장해 주세요.",
     HEADER_MISMATCH: "첫 줄의 칸 이름이 맞지 않아요. 첫 줄은 ym(연월),amount(매출액) 이어야 해요.",
     EMPTY_FILE: "파일에 매출 내용이 없어요.",
-    BAD_YM: "연월 칸의 형식이 달라요. 202104처럼 여섯 자리로 적어 주세요.",
+    BAD_YM: "연월 칸의 형식이 달라요. 202604처럼 여섯 자리로 적어 주세요.",
     BAD_AMOUNT: "매출액 칸에 숫자가 아닌 값이 있어요.",
     DUPLICATE_MONTH: "같은 달이 두 번 들어 있어요. 한 달에 한 줄만 남겨 주세요.",
     NOT_YOUR_RUN: "진행 정보가 지워졌어요. 처음부터 다시 해 주세요.",
