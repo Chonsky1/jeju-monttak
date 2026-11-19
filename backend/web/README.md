@@ -72,6 +72,7 @@ POST는 모두 `X-CSRFToken` 헤더가 필요합니다. 값은 첫 화면(`/`)�
 - `step`·`result`는 **Agent가 만든 모양 그대로**입니다(`Step.to_dict()`·`AgentResult.to_dict()`, 설명은 `backend/agent/README.md`). `step.kind`: `question`(`question_id`·`text`·`choices[{label,value}]`·`extra_choice`·`allow_other`·`help`·`made_by`) / `ready`(`plan_summary`·`why`·`answers`) / `unsupported`. `result.kind`: `result`(`comparison`·`sentences`·`card_offer`) / `hold`(`comparison`·`hold_guide[{code,action,text,question_id}]`·`reruns_left`) / `error`(`error_code`). `comparison`은 docs/02 §2 모양입니다.
 - 외부 AI는 환경변수(`EXTERNAL_AI_*`)와 운영자 설정(`/admin/`)이 **둘 다** 켜져 있을 때만 씁니다. 하나라도 꺼져 있으면 규칙 기반으로 끝까지 갑니다(`step.made_by="rule"`).
 - 기존 `/api/diagnose`는 그대로 남겨 두었습니다(Agent 없이 진단만 할 때).
+- **`.env` 읽기(BE-022).** 서버가 켜질 때 `manage.py`와 같은 폴더의 `.env`에서 `EXTERNAL_AI_`로 시작하는 줄만 환경변수로 옮깁니다(`settings.py`의 `load_env_file`). 이미 컴퓨터에 설정된 값이 우선이고, 파일이 없거나 깨져도 조용히 넘어가며 값은 어디에도 출력하지 않습니다. `JEJU_DEV` 같은 다른 이름은 읽지 않습니다(디버그 모드가 파일 때문에 켜지지 않게). 키와 모델이 둘 다 있고 운영자 설정이 켜져 있을 때만 외부 AI를 씁니다.
 
 ## 개발할 때 실행
 
