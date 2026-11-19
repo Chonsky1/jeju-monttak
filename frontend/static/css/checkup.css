@@ -91,6 +91,13 @@ main.container { flex:1; padding-top:36px!important; padding-bottom:40px!importa
 .choice-copy { display:block; min-width:0; }
 .choice-title { display:block; font-size:19px; font-weight:600; line-height:1.6; word-break:keep-all; overflow-wrap:anywhere; }
 .choice-description { display:block; color:var(--ink-soft); font-size:15px; line-height:1.7; margin-top:4px; word-break:keep-all; }
+.group-tabs { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+.group-tab { font-size:18px; font-weight:600; padding:10px 20px; }
+.group-tab[aria-pressed="true"] { background:var(--brand); border-color:var(--brand); color:#fff; }
+.group-hint { margin:0 0 14px; color:var(--ink-soft); font-size:16px; }
+.choice-list.grouped { grid-template-columns:repeat(auto-fill, minmax(9rem, 1fr)); }
+.choice-list.grouped .choice-option { padding:14px 16px; gap:10px; }
+.choice-list.grouped .choice-title { font-size:17px; }
 .choice-alternative { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; margin-top:20px; color:var(--ink-soft); font-size:15px; }
 .choice-alternative .btn { padding:8px 0; font-size:15px; }
 .question-actions { display:flex; justify-content:space-between; gap:16px; border-top:1px solid var(--line); padding-top:24px; margin-top:28px; }

@@ -41,6 +41,19 @@
       "sent_to_llm": true
     },
     {
+      "name": "span",
+      "label": "비교 기간",
+      "required_if": "purpose 있음",
+      "choices": [
+        {"value": "3", "label": "최근 3개월과 그 전 3개월 (6개월 치 매출 필요)"},
+        {"value": "6", "label": "최근 6개월과 그 전 6개월 (12개월 치 매출 필요)"},
+        {"value": "12", "label": "최근 12개월과 그 전 12개월 (24개월 치 매출 필요)"}
+      ],
+      "note": "engine diagnose()·area_trend()의 span(개월 수)이 된다. 샘플 모드는 묻지 않고 3으로 고정(11/19)",
+      "filled_by": ["choice"],
+      "sent_to_llm": false
+    },
+    {
       "name": "owner_amount_kind",
       "label": "가져온 매출 자료 종류",
       "required_if": "purpose == area_vs_me",
@@ -55,11 +68,11 @@
     },
     {
       "name": "changes",
-      "label": "최근 6개월 사이 가게 변화",
+      "label": "비교하는 기간 동안 가게 변화",
       "required_if": "owner_amount_kind in [card, total]",
       "choices": [
         {"value": "none", "label": "특별한 변화 없음"},
-        {"value": "opened", "label": "6개월 안에 새로 열었어요"},
+        {"value": "opened", "label": "비교하는 기간 안에 새로 열었어요"},
         {"value": "closed_temp", "label": "한동안 문을 닫은 적이 있어요"},
         {"value": "channel_change", "label": "배달·포장을 새로 시작하거나 그만뒀어요"},
         {"value": "unknown", "label": "잘 모르겠어요"}
@@ -72,7 +85,7 @@
   "not_asked": [
     {
       "name": "period",
-      "reason": "비교 기간은 engine이 공통 완결월 중 최근 연속 6개월로 정한다(docs/04, E5). 사용자에게 묻지 않고 결과 화면에 보여 준다"
+      "reason": "비교 기간의 길이(3·6·12개월)는 span 슬롯으로 묻는다(11/19). 어느 달부터인지는 engine이 공통 월 중 가장 최근 달을 끝으로 정하고 결과 화면에 보여 준다"
     },
     {
       "name": "owner_csv",

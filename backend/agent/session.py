@@ -153,6 +153,9 @@ def start(concern_type, config, run_id=None):
     """G1. 새 세션과 첫 Step."""
     session = AgentSession(run_id=run_id or uuid.uuid4().hex, concern_type=concern_type)
     session.ai_mode = "on" if config.ai_on else "off"
+    if config.sample_mode:  # 샘플은 비교 기간을 묻지 않고 3개월로 고정한다
+        session.slots["span"] = "3"
+        session.slot_state["span"] = slots.FILLED
     if not _supported(concern_type):
         trace.add(session, "start", status="unsupported")
         text = slots.load("fallback/questions.json")["unsupported_concern"]["text"]
@@ -230,7 +233,7 @@ def answer(session, question_id, config, value=None, other_text=None):
             raise ValueError("선택지에 없는 값")
         return session, _next(session, config)
 
-    if not q.get("allow_other"):
+    if question_id not in ("q_area", "q_biz"):  # 화면은 직접 입력 칸을 그리지 않는다(allow_other 거짓, 11/19). 서버 사전 매칭 경로만 남겨 둠
         raise ValueError("기타 입력을 받지 않는 질문")
     found = slots.match("area" if slot == "area" else "biz", other_text, config.sample_mode)
     other_text = None  # 매칭 뒤 버린다

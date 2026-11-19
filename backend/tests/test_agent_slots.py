@@ -78,7 +78,7 @@ class ClarifyTest(unittest.TestCase):
 
     def test_area_label_has_city(self):
         _, step = S.start("sales_drop", config())
-        self.assertIn({"label": "제주시 연동", "value": "제주시 연동"}, step.choices)
+        self.assertIn({"label": "연동", "value": "제주시 연동", "group": "제주시"}, step.choices)
 
     def test_unavailable_choices_hidden(self):
         # area_trend.available=false → "흐름만"·"자료가 없어요" 없음 (v3). 켜져 있으면 보임

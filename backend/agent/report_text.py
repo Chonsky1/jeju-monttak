@@ -78,7 +78,7 @@ def render_trend(result):
     p = result.period
     return [
         f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}",
-        f"같은 동네·업종 카드 이용액: 최근 3개월이 직전 3개월보다 {_pct(result.area_change_pct)}%",
+        f"같은 동네·업종 카드 이용액: 최근 {result.span_months}개월이 직전 {result.span_months}개월보다 {_pct(result.area_change_pct)}%",
         *_tail(result),
     ]
 
@@ -96,7 +96,7 @@ def render(result):
             f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}"
         )
         sentences.append(
-            f"최근 3개월(내 가게) {_pct(result.my_change_pct)}%, "
+            f"최근 {result.span_months}개월(내 가게) {_pct(result.my_change_pct)}%, "
             f"같은 동네·업종 {_pct(result.area_change_pct)}%, 차이 {_pct(result.gap_pp)}%p"
         )
     else:

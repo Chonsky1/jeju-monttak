@@ -67,10 +67,11 @@ def last_month(csv_path, area=None, biz_cd=None):
     return max(series) if series else None
 
 
-def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, is_sample):
+def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, is_sample, span=3):
     """사장님 CSV와 지역 파일로 비교 결과(ComparisonResult)를 만든다.
 
     owner_amount_kind: 'card'(카드 매출) 또는 'total'(총매출). agent가 되물음으로 받는다.
+    span: 비교 기간(3·6·12개월). 최근 span개월 합 vs 그 전 span개월 합.
     is_sample: 샘플 데이터면 True. 결과 limits에 "샘플 기능 검증"을 붙인다(AGENTS.md 4절).
     입력 파일이 이상하면 errors.EngineError를 낸다.
     """
@@ -80,13 +81,13 @@ def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, 
     my_series = normalize_owner(owner_rows)
     area_series = normalize_area_series(area_rows, area, biz_cd)
 
-    result = compare(my_series, area_series, owner_amount_kind)
+    result = compare(my_series, area_series, owner_amount_kind, span)
     _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_sample)
     return export_check(result)
 
 
-def area_trend(area_csv_path, area, biz_cd, *, is_sample):
-    """사장님 자료 없이 동네·업종 흐름(최근 3개월 합 vs 직전 3개월 합)을 낸다.
+def area_trend(area_csv_path, area, biz_cd, *, is_sample, span=3):
+    """사장님 자료 없이 동네·업종 흐름(최근 span개월 합 vs 직전 span개월 합)을 낸다.
 
     결과는 diagnose()와 같은 ComparisonResult 모양이다.
     status는 reference_only(계산됨) 또는 hold, my_change_pct·gap_pp는 항상 None.
@@ -95,6 +96,6 @@ def area_trend(area_csv_path, area, biz_cd, *, is_sample):
     area_rows = read_csv_rows(area_csv_path, AREA_COLUMNS)
     area_series = normalize_area_series(area_rows, area, biz_cd)
 
-    result = trend(area_series)
+    result = trend(area_series, span)
     _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_sample)
     return export_check(result)

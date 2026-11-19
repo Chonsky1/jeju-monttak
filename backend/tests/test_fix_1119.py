@@ -18,7 +18,7 @@ class MissHelpTest(unittest.TestCase):
         miss_help = load("fallback/questions.json")["miss_help"]
         s, step = S.start("sales_drop", cfg)
         self.assertEqual(step.question_id, "q_area")
-        s, step = S.answer(s, "q_area", cfg, other_text="한림읍")
+        s, step = S.answer(s, "q_area", cfg, other_text="없는동네")
         self.assertEqual((step.question_id, step.help), ("q_area", miss_help))
         s, step = S.answer(s, "q_area", cfg, value="샘플동")
         self.assertNotEqual(step.help, miss_help)
@@ -27,8 +27,8 @@ class MissHelpTest(unittest.TestCase):
     def test_second_miss_holds_without_notice(self):
         cfg = config()
         s, _ = S.start("sales_drop", cfg)
-        S.answer(s, "q_area", cfg, other_text="한림읍")
-        s, step = S.answer(s, "q_area", cfg, other_text="한림읍")
+        S.answer(s, "q_area", cfg, other_text="없는동네")
+        s, step = S.answer(s, "q_area", cfg, other_text="없는동네")
         self.assertNotEqual(step.question_id, "q_area")
         self.assertNotIn("miss_notice", s.pending)
 
@@ -65,7 +65,7 @@ class OffTopicTextTest(unittest.TestCase):
 
     def test_off_topic_text_replaced_by_fixed_text(self):
         s, step = self._step("평소 어느 정도의 매출을 올리고 계신지 알려주세요.")
-        self.assertEqual(step.text, load("fallback/questions.json")["questions"][4]["text"])
+        self.assertEqual(step.text, next(q for q in load("fallback/questions.json")["questions"] if q["id"] == "q_amount_kind")["text"])
         self.assertIn("off_topic", [v for t in s.trace for v in t.get("violations", [])])
 
     def test_on_topic_text_kept(self):
@@ -118,5 +118,5 @@ class MonthFactsTest(unittest.TestCase):
         self.assertIn(" 비교 자료가 있는 기간: 2020-10~2021-05.", fix)
 
     def test_trend_fix_has_no_month_facts(self):
-        from backend.engine.compare import FIX_TEXT_TREND, trend
-        self.assertEqual(trend({}).hold_reasons[0].fix, FIX_TEXT_TREND["INSUFFICIENT_COMMON_MONTHS"])
+        from backend.engine.compare import _fix_text_trend, trend
+        self.assertEqual(trend({}).hold_reasons[0].fix, _fix_text_trend(3)["INSUFFICIENT_COMMON_MONTHS"])
