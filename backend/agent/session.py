@@ -52,7 +52,7 @@ class Step:
     plan_summary: object = None  # ready: [str]
     why: object = None  # ready: str
     answers: object = None  # ready: [{question_id, question, label}]
-    hold_now: bool = False  # ready: 보류가 이미 정해져 파일 올리기 없이 바로 run을 부른다(SH-023)
+    hold_now: bool = False  # ready: 보류가 이미 정해져 파일 올리기 없이 바로 run을 부른다
 
     def to_dict(self):
         return asdict(self)
@@ -102,7 +102,7 @@ def _answers(session):
     return out
 
 
-# 보류가 이미 정해졌을 때 쓰는 계획. 슬롯이 비어 있어 결정표를 못 타도 run()이 보류 안내를 낸다(SH-023)
+# 보류가 이미 정해졌을 때 쓰는 계획. 슬롯이 비어 있어 결정표를 못 타도 run()이 보류 안내를 낸다
 HOLD_PLAN = {
     "plan_id": "hold_now",
     "made_by": "rule",
@@ -263,13 +263,13 @@ def run(session, owner_csv_path, area_csv_path, is_sample, config):
     result.reruns_left = MAX_RERUNS + 1 - session.holds
     if result.reruns_left == 0:
         result.hold_guide = []  # 최종 보류: 더 제안하지 않는다
-        result.sentences = report_text.final_hold(result.comparison["hold_reasons"])  # {code, side}: 원인별 문장(SH-033)
+        result.sentences = report_text.final_hold(result.comparison["hold_reasons"])  # {code, side}: 원인별 문장
         trace.add(session, "final_hold")
     return result
 
 
 def rerun(session, change, config, owner_csv_path=None, area_csv_path=None, is_sample=False):
-    """G3 재실행(SH-003 기본안, R11).
+    """G3 재실행.
 
     {"kind": "reupload"}: 답은 그대로 두고 diagnose()부터 → AgentResult
     {"kind": "reask", "question_id": ...}: 그 질문과 딸린 질문을 비우고 계획을 초기화 → 다음 Step

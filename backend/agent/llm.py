@@ -1,4 +1,4 @@
-"""G9. 외부 AI 호출. 외부 LLM은 이 파일의 ask_llm() 한 곳에서만 부른다(docs/00 16절).
+"""G9. 외부 AI 호출. 외부 LLM은 이 파일의 ask_llm() 한 곳에서만 부른다.
 
 순서: 꺼짐·상한 확인 → request.build → guard.check_outgoing → 어댑터 → JSON 파싱 → dict 또는 None.
 실패(타임아웃·HTTP 오류·JSON 아님·차단)는 모두 None. 재시도 0회. 호출부가 규칙 기반으로 간다(D8).
@@ -14,7 +14,7 @@ from . import guard, request, slots, trace
 
 SCHEMA_FILE = {"clarify": "schemas/clarify.schema.json", "plan": "schemas/plan.schema.json"}
 
-# Gemini generateContent 주소. docs/08 외부 주소 등록부에 올릴 대상(BE-008 확정 때 C와 함께 반영).
+# Gemini generateContent 주소. 외부 주소 등록부에 올릴 대상.
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
 
@@ -55,7 +55,7 @@ def gemini_adapter(prompt, req_json, schema, config):
     return body["candidates"][0]["content"]["parts"][0]["text"]
 
 
-# 예비 어댑터(OpenAI 또는 Claude 중 1개)는 BE-008 결정 뒤 같은 모양으로 추가한다.
+# 예비 어댑터(OpenAI 또는 Claude 중 1개)는 결정 뒤 같은 모양으로 추가한다.
 ADAPTERS = {"gemini": gemini_adapter}
 
 

@@ -1,4 +1,4 @@
-"""POST /api/diagnose 테스트. 기대값은 backend/tests/기대값_BE-003.md의 손 계산.
+"""POST /api/diagnose 테스트. 기대값은 손 계산.
 
 실행: 레포 루트에서 `python manage.py test backend.tests`
 """

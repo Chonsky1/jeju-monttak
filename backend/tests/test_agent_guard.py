@@ -1,4 +1,4 @@
-"""외부 AI 요청 상자·보내기 전 검사 테스트 (G5-1, G6, BE-019)."""
+"""외부 AI 요청 상자·보내기 전 검사 테스트."""
 
 import ast
 import dataclasses

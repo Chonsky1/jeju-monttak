@@ -1,4 +1,4 @@
-"""관리자 화면(/admin). 운영자 계정으로 로그인해야 들어올 수 있다(install.bat이 만듦, FE-009)."""
+"""관리자 화면(/admin). 운영자 계정으로 로그인해야 들어올 수 있다."""
 from django.contrib import admin
 
 from .models import AppSetting

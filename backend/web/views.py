@@ -37,7 +37,7 @@ MAX_CHOICE_LEN = 50
 # 지역 월 합계 파일 (engine E3 형식)
 SAMPLE_AREA = ("샘플동", "S00000")
 SAMPLE_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "sample_area_series.csv"
-HUB_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "hub_area_series.csv"  # BE-002 결정 후 생성
+HUB_AREA_CSV = settings.BASE_DIR / "backend" / "data" / "hub_area_series.csv"
 RAW_DATA_DIR = settings.BASE_DIR / "backend" / "data" / "raw"  # 공개 데이터 원본(git 무시, ZIP에는 넣음). BC카드 원본을 여기서 찾는다
 
 # "샘플로 먼저 해 보기": 파일 없이 sample 값만 보내면 동봉 샘플 매출 파일을 쓴다(심사·시연용)
@@ -63,7 +63,7 @@ def _error(code, status=400, run_id=None, line=None):
 def _pick_area_csv(area, biz_cd, run_dir, owner_csv=None):
     """(지역 파일 경로, 샘플 여부)를 고른다. 없으면 (None, False).
 
-    순서: 샘플 → 허브 매쉬업(사장님 매출 마지막 달이 허브 기간 안일 때) → BC카드(메인 데이터, SH-016) → 허브.
+    순서: 샘플 → 허브 매쉬업(사장님 매출 마지막 달이 허브 기간 안일 때) → BC카드 → 허브.
     BC는 원본에서 그 동네·업종만 뽑아 실행 폴더에 쓴다.
     """
     if (area, biz_cd) == SAMPLE_AREA:
@@ -100,7 +100,7 @@ def remember_run(request, run_id):
 
 @require_POST
 def api_diagnose(request):
-    """사장님 매출 CSV를 받아 진단하고 비교 결과(docs/02 §2)를 JSON으로 돌려준다.
+    """사장님 매출 CSV를 받아 진단하고 비교 결과를 JSON으로 돌려준다.
 
     sample=normal|missing_apr를 보내면 파일 없이 동봉 샘플로 진단한다. 동네·업종은 샘플로 고정한다.
     """

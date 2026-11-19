@@ -7,7 +7,6 @@
 - 입력: --raw-dir 안의 매쉬업 원본 전부 (기본 backend/data/raw/, git 무시 폴더)
 - 출력: sample_area_series.csv와 같은 열. user_type은 "전체"(모든 이용자 구분의 합)
 - 화면에는 동네별 달 개수·빠진 달만 쓴다. 금액·원본 행은 쓰지 않는다.
-- 업종·동네는 팀이 정한다 (BE-002). 후보는 설계_기능명세.md 3부.
 """
 
 import argparse

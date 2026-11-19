@@ -1,4 +1,4 @@
-"""G8. 결과·보류 문장 (로컬 템플릿, BE-015 기본안).
+"""G8. 결과·보류 문장.
 
 입력은 export_check를 거친 ComparisonResult다. 새 숫자를 계산하지 않는다(부호·단위 붙이기만).
 LLM 문장(text·why) 검사 함수 safe_text()도 여기 둔다. 금지 표현 목록은 fallback/banned_phrases.json 하나다.
@@ -53,7 +53,7 @@ def _tail(result):
 def final_hold(hold_reasons):
     """최종 보류 문장(B6). supplement.json의 headline·need만 쓴다. 수치를 넣지 않는다(D2).
 
-    hold_reasons는 코드 글자 또는 comparison의 {code, side} 항목. 원인 쪽 문장(final_by_side)이 있으면 그것을 쓴다(SH-033).
+    hold_reasons는 코드 글자 또는 comparison의 {code, side} 항목. 원인 쪽 문장(final_by_side)이 있으면 그것을 쓴다.
     """
     table = slots.load("fallback/supplement.json")
     rules = []

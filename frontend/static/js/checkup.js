@@ -1,5 +1,5 @@
 /*
- * 몬딱가게 화면 (화면_설계.md, docs/02 5절).
+ * 몬딱가게 화면.
  * 규칙: 서버·Agent에서 온 글자는 textContent로만 넣는다(R08). 화면에서 숫자를 계산하지 않는다.
  */
 (function () {
@@ -79,7 +79,7 @@
         btn("샘플로 진행하기", sampleScreen)),
       el("p", { class: "welcome-preparation" }, "월별 매출 CSV 파일 · 3개월 비교면 6개월 치, 6개월이면 12개월 치, 12개월이면 24개월 치"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
-      // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
+      // F10: 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
         el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
     // 시안 C: 왼쪽 글·버튼·3단계 안내, 오른쪽 섬 그림(index.html의 template)
@@ -109,7 +109,7 @@
     span.innerHTML = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${paths[kind]}</svg>`;
     return span;
   }
-  // FE-017: 샘플 안내 화면. 시작 화면에서만 들어오므로 상태 초기화는 startScreen()이 이미 했다
+  // 샘플 안내 화면. 시작 화면에서만 들어오므로 상태 초기화는 startScreen()이 이미 했다
   function sampleScreen() {
     setStep(null);
     showChrome(null);
@@ -373,7 +373,7 @@
       btn("진단 시작", diagnose, "btn-primary btn-lg"));
   }
 
-  // 보류가 정해진 답을 고른 즉시: 확인 화면·파일 올리기 없이 바로 보류 안내를 받는다(SH-023)
+  // 보류가 정해진 답을 고른 즉시: 확인 화면·파일 올리기 없이 바로 보류 안내를 받는다
   async function holdNow(step) {
     st.agent = { answers: step.answers, plan_why: step.why, made_by: step.made_by };
     setStep(3);
@@ -438,7 +438,7 @@
   }
 
   const STATUS_LABEL = { comparable: "비교 가능", reference_only: "참고로만", hold: "보류" };
-  // 상태 뜻 한 줄 (docs/04 3상태 표)
+  // 상태 뜻 한 줄
   const STATUS_MEANING = {
     comparable: "내 가게와 동네를 같은 기준으로 비교한 결과예요.",
     reference_only: "결과를 참고용으로 확인해 주세요.",
@@ -581,7 +581,7 @@
   }
 
   // ── 끝내기: 이번 실행 데이터 삭제 ──
-  // FE-018: 브라우저 confirm 대신 화면 안 확인 상자
+  // 브라우저 confirm 대신 화면 안 확인 상자
   const endBtn = document.getElementById("end-btn");
   function endDialog() {
     if (document.querySelector(".end-dialog")) return;

@@ -1,4 +1,4 @@
-"""최소 계산 엔진 테스트 — 기대값은 backend/tests/기대값_BE-003.md (손 계산).
+"""최소 계산 엔진 테스트 — 기대값은 손 계산.
 
 실행 (레포 루트에서): python -m unittest discover -s backend/tests -t .
 표준 라이브러리 unittest로 작성했다. pytest로도 그대로 돌아간다.

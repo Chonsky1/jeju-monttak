@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
-rem 가게 건강검진 처음 설치 (설계_기능명세.md F9). 한 번만 실행한다.
-rem 이 파일은 UTF-8(BOM 없음)로 저장하고 chcp 65001로 한글을 표시한다. 시스템 코드 페이지가 949든 65001(UTF-8 모드)이든 보이게(11/20 FE-039).
+rem 가게 건강검진 처음 설치. 한 번만 실행한다.
+rem 이 파일은 UTF-8(BOM 없음)로 저장하고 chcp 65001로 한글을 표시한다. 시스템 코드 페이지가 949든 65001(UTF-8 모드)이든 보이게.
 setlocal
 set "ROOT=%~dp0"
 set "PY=%ROOT%python\python.exe"

@@ -112,7 +112,7 @@ class RerunLimitTest(unittest.TestCase):
         self.assertIn({"step": "final_hold"}, self.s.trace)
         self.assertEqual([(r["code"], r["side"]) for r in c["hold_reasons"]], [("INSUFFICIENT_COMMON_MONTHS", "owner")])
         self.assertEqual(final.sentences, report_text.final_hold(c["hold_reasons"]))
-        self.assertIn("내 매출 파일에 빠진 달이 있어요.", final.sentences[0])  # 원인별 문장(SH-033)
+        self.assertIn("내 매출 파일에 빠진 달이 있어요.", final.sentences[0])  # 원인별 문장
         self.assertTrue(final.sentences[0].startswith("이번에는 비교하지 않았어요. 이유: "))
         self.assertTrue(final.sentences[1].startswith("비교하려면 다음이 필요해요: "))
 
@@ -334,7 +334,7 @@ if __name__ == "__main__":
 
 
 class NoAreaDataTest(unittest.TestCase):
-    """SH-033: 고른 동네·업종의 비교 자료가 아예 없으면 '빠진 달 채우기'가 아니라 동네 다시 고르기로 안내한다."""
+    """고른 동네·업종의 비교 자료가 아예 없으면 '빠진 달 채우기'가 아니라 동네 다시 고르기로 안내한다."""
 
     def test_engine_code_guide_and_final_text(self):
         from decimal import Decimal
@@ -349,7 +349,7 @@ class NoAreaDataTest(unittest.TestCase):
 
 
 class HoldCauseTest(unittest.TestCase):
-    """SH-033: 공통 월 부족도 원인(내 파일 빠진 달·기간 안 겹침·비교 자료 빠진 달)마다 다른 안내와 최종 문장."""
+    """공통 월 부족도 원인(내 파일 빠진 달·기간 안 겹침·비교 자료 빠진 달)마다 다른 안내와 최종 문장."""
 
     def _case(self, my_months, area_months):
         from decimal import Decimal
