@@ -187,8 +187,8 @@ def _owner_csv(request, run_dir, session):
         with open(owner_csv, "wb") as f:
             for chunk in upload.chunks():
                 f.write(chunk)
-    elif session.plan and any(s["tool"] == "area_trend" for s in session.plan["steps"]):
-        return None  # 동네 흐름만 보기: 사장님 파일이 필요 없다
+    elif session.hold_codes or (session.plan and any(s["tool"] == "area_trend" for s in session.plan["steps"])):
+        return None  # 동네 흐름만 보기, 또는 되물음에서 이미 보류가 난 경우: 파일을 읽기 전에 끝나므로 필요 없다
     elif not owner_csv.exists():
         return _error(NO_FILE)
     return owner_csv
@@ -199,8 +199,9 @@ def _run_agent(request, run_dir, session, sample_mode, call):
     owner_csv = _owner_csv(request, run_dir, session)
     if isinstance(owner_csv, JsonResponse):
         return owner_csv
-    area_csv, is_sample = _pick_area_csv(session.slots.get("area"), session.slots.get("biz_cd"))
-    if area_csv is None:
+    area, biz_cd = session.slots.get("area"), session.slots.get("biz_cd")
+    area_csv, is_sample = _pick_area_csv(area, biz_cd)
+    if area_csv is None and area and biz_cd:  # 동네·업종이 비어 있으면(보류) agent가 파일을 읽기 전에 보류로 끝낸다
         return _error(AREA_DATA_NOT_READY)
     try:
         result = call(owner_csv, area_csv, is_sample, _agent_config(sample_mode))

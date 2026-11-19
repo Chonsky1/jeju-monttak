@@ -85,6 +85,21 @@ class AgentApiTest(TestCase):
         response = self.post("run", {"run_id": run_id})
         self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "NO_FILE"))
 
+    def test_not_listed_area_ends_as_hold_without_files(self):
+        """'목록에 없어요'를 고르면 파일이 없어도 Agent의 보류 안내가 나온다(AREA_DATA_NOT_READY가 아님)."""
+        body = self.post("start", {"sample": "1"}).json()
+        run_id, step = body["run_id"], body["step"]
+        answers = {**FULL, "q_area": step["extra_choice"]["value"]}
+        for _ in range(10):
+            if step["kind"] != "question":
+                break
+            step = self.post("answer", {"run_id": run_id, "question_id": step["question_id"],
+                                        "value": answers[step["question_id"]]}).json()["step"]
+        result = self.post("run", {"run_id": run_id}).json()["result"]
+        self.assertEqual(result["kind"], "hold")
+        self.assertEqual(result["comparison"]["hold_reasons"][0]["code"], "AREA_BOUNDARY_MISMATCH")
+        self.assertTrue(result["hold_guide"])
+
     # ── 입력 검사 ──
 
     def test_bad_answers(self):
