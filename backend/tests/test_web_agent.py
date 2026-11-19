@@ -104,6 +104,31 @@ class AgentApiTest(TestCase):
         self.assertEqual(result["comparison"]["hold_reasons"][0]["code"], "AREA_BOUNDARY_MISMATCH")
         self.assertTrue(result["hold_guide"])
 
+    def test_hold_now_runs_without_file(self):
+        """SH-023: 보류가 되는 답을 고르면 바로 ready(hold_now)이고 run은 파일 없이 200 보류."""
+        for qid, value, code in (("q_area", "not_listed", "AREA_BOUNDARY_MISMATCH"),
+                                 ("q_changes", "opened", "STATUS_OR_CHANNEL_CHANGE")):
+            run_id, step = self.ask_all({**FULL, qid: value})
+            self.assertEqual((step["kind"], step["hold_now"]), ("ready", True))
+            response = self.post("run", {"run_id": run_id})
+            self.assertEqual(response.status_code, 200)
+            result = response.json()["result"]
+            self.assertEqual((result["kind"], result["comparison"]["hold_reasons"][0]["code"]), ("hold", code))
+            self.assertIn("reruns_left", result)
+
+    def test_normal_flow_is_not_hold_now(self):
+        _, step = self.ask_all(FULL)
+        self.assertFalse(step["hold_now"])
+
+    def test_duplicate_month_error_has_line(self):
+        """SH-024: 같은 달이 두 줄이면 오류 코드와 줄 번호가 결과에 담긴다."""
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        run_id, _ = self.ask_all(FULL)
+        csv = "ym,amount\n202101,100\n202102,100\n202102,200\n".encode("utf-8")
+        result = self.post("run", {"run_id": run_id, "owner_file": SimpleUploadedFile("a.csv", csv)}).json()["result"]
+        self.assertEqual((result["kind"], result["error_code"]), ("error", "DUPLICATE_MONTH"))
+        self.assertIsInstance(result["error_line"], int)
+
     # ── 입력 검사 ──
 
     def test_bad_answers(self):

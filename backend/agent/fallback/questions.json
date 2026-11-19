@@ -4,6 +4,7 @@
   "max_asks": 2,
   "max_asks_rule": "같은 질문은 최대 2번. 2번째에도 맞는 값이 없으면 그 질문의 extra_choice와 같게 hold로 끝낸다(v3)",
   "ui": "선택지 버튼 + '기타' 직접 입력. 직접 입력한 말은 dictionaries/의 사전으로만 슬롯 값에 맞추고, 외부 AI로 보내지 않는다",
+  "miss_help": "입력하신 답을 목록에서 찾지 못했어요. 목록에서 고르거나 '목록에 없어요'를 눌러 주세요.",
   "questions": [
     {
       "id": "q_area",
@@ -11,6 +12,7 @@
       "slot": "area",
       "ask_if": "area 비어 있음",
       "text": "가게가 어느 동네에 있나요?",
+      "text_keywords": ["동네", "지역", "상권", "어디"],
       "choices_from": "dictionaries/areas.json",
       "allow_other": true,
       "other_rule": "입력한 말을 areas.json의 이름·별칭과 비교. 맞는 동네가 없으면 다시 묻는다(최대 2번)",
@@ -22,6 +24,7 @@
       "slot": "biz_cd",
       "ask_if": "biz_cd 비어 있음",
       "text": "어떤 업종인가요?",
+      "text_keywords": ["업종", "어떤 가게", "무슨 가게", "장사"],
       "choices_from": "dictionaries/biz.json",
       "allow_other": true,
       "other_rule": "입력한 말을 biz.json의 이름·별칭과 비교. 후보가 1개면 confirm_text로 확인, 2개 이상이면 q_biz_pick, 0개면 다시 묻는다",
@@ -45,6 +48,7 @@
       "slot": "purpose",
       "ask_if": "purpose 비어 있음",
       "text": "무엇이 가장 궁금하세요?",
+      "text_keywords": ["궁금", "확인하고 싶", "알고 싶", "도움"],
       "choices": [
         {"value": "area_vs_me", "label": "동네 전체 흐름과 우리 가게 흐름 비교하기"},
         {"value": "trend_only", "label": "우리 동네·업종 흐름만 보고 싶어요", "requires_tool": "area_trend"}
@@ -57,6 +61,7 @@
       "slot": "owner_amount_kind",
       "ask_if": "purpose == area_vs_me 이고 owner_amount_kind 비어 있음",
       "text": "가져오신 매출 자료는 어떤 건가요?",
+      "text_keywords": ["카드", "자료", "현금", "전체 매출"],
       "choices": [
         {"value": "card", "label": "카드 매출만"},
         {"value": "total", "label": "현금·배달 포함 전체 매출"},
@@ -71,6 +76,7 @@
       "slot": "changes",
       "ask_if": "owner_amount_kind in [card, total] 이고 changes 비어 있음",
       "text": "최근 6개월 사이 가게에 이런 변화가 있었나요?",
+      "text_keywords": ["가게", "새로", "문을", "배달", "포장"],
       "choices": [
         {"value": "none", "label": "특별한 변화 없음"},
         {"value": "opened", "label": "6개월 안에 새로 열었어요"},

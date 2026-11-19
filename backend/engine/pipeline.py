@@ -48,6 +48,8 @@ def _add_sample_and_source(result, area_rows, area_series, area, biz_cd, is_samp
             bc = biz_map.bc_of(biz_cd)
             guess = " 업종 대응은 공식 목록에 없어 추정한 것입니다." if not bc["confirmed"] else ""
             result.limits.append(f"동네 자료는 BC카드 큰 분류 「{bc['bc_nm']}」 전체 합계입니다(세부 업종 구분 없음).{guess}")
+        elif source_code == "hub_mashup":
+            result.limits.append(f"동네 자료는 제주데이터허브 매쉬업의 같은 동네·업종 카드 이용액이며, {months[-1][:4]}년 {int(months[-1][4:])}월까지만 있습니다.")
 
 
 def last_month(csv_path, area=None, biz_cd=None):

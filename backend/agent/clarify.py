@@ -27,6 +27,7 @@ def _step(session, config, question_id, text, made_by):
     q = slots.questions()[question_id]
     extra = q.get("extra_choice")
     session.current = question_id
+    notice = session.pending.pop("miss_notice", None)  # 목록 밖 답으로 다시 묻는 경우에만 이유를 알린다
     return Step(
         kind="question",
         question_id=question_id,
@@ -35,7 +36,7 @@ def _step(session, config, question_id, text, made_by):
         extra_choice={"label": extra["label"], "value": extra["value"]} if extra else None,
         allow_other=bool(q.get("allow_other")),
         made_by=made_by,
-        help=q.get("help"),
+        help=slots.load("fallback/questions.json")["miss_help"] if notice == question_id else q.get("help"),
     )
 
 
@@ -70,7 +71,11 @@ def next_question(session, config):
         if answer.get("next_question_id") in cands:
             chosen, text, made_by = answer["next_question_id"], qs[answer["next_question_id"]]["text"], "llm"
             if report_text.safe_text(answer.get("text"), TEXT_MAX):
-                text = answer["text"].strip()
+                keywords = qs[chosen].get("text_keywords")
+                if keywords and not any(k in answer["text"] for k in keywords):
+                    trace.add(session, "clarify", question_id=chosen, made_by="rule", fallback=True, violations=["off_topic"])  # 질문 핵심어가 없는 문장은 고정 문구로
+                else:
+                    text = answer["text"].strip()
         else:
             trace.add(session, "clarify", made_by="rule", fallback=True, violations=["not_in_candidates"])
 

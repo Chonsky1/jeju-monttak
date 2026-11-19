@@ -15,7 +15,7 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
-from backend.agent import config as agent_config, session as agent_session
+from backend.agent import config as agent_config, run as agent_run, session as agent_session
 from backend.engine import bc
 from backend.engine.errors import EngineError
 from backend.engine.pipeline import diagnose, last_month
@@ -203,8 +203,9 @@ def _owner_csv(request, run_dir, session):
         with open(owner_csv, "wb") as f:
             for chunk in upload.chunks():
                 f.write(chunk)
-    elif session.hold_codes or (session.plan and any(s["tool"] == "area_trend" for s in session.plan["steps"])):
-        return None  # 동네 흐름만 보기, 또는 되물음에서 이미 보류가 난 경우: 파일을 읽기 전에 끝나므로 필요 없다
+    elif (session.hold_codes or session.slots.get("changes") in agent_run.CHANGE_HOLD
+          or (session.plan and any(s["tool"] == "area_trend" for s in session.plan["steps"]))):
+        return None  # 동네 흐름만 보기, 또는 되물음·가게 변화로 이미 보류가 난 경우: 파일을 읽기 전에 끝나므로 필요 없다
     elif not owner_csv.exists():
         return _error(NO_FILE)
     return owner_csv

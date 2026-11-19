@@ -51,7 +51,7 @@
 
   function signed(v, unit) {
     if (v === null || v === undefined) return "-";
-    return (Number(v) > 0 ? "+" : "") + v + unit;  // 값은 서버 그대로, 부호만
+    return (Number(v) > 0 ? "+" : "") + Number(v).toFixed(1) + unit;  // 계산 없이 소수 첫째 자리 표기와 부호만
   }
 
   function draw(d) {
