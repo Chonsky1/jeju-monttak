@@ -41,14 +41,14 @@ def explain_hold(result, trend=False, offered=(), area_and_biz=True):
     """hold_reasons마다 사장님이 할 일 1개 {code, action, text, question_id} (데이터 보강 B4 일부).
 
     supplement.json의 후보 순서에서 지금 쓸 수 있는 첫 후보를 고른다(사유당 1개, 화면 모양 유지).
-    빠진 쪽은 엔진이 아직 알려 주지 않아 missing_side.default(unknown) 순서를 쓴다(B9 대기).
+    빠진 쪽은 엔진이 준 reason.side(owner·period·area, SH-033)를 쓰고, 없으면 missing_side.default(unknown) 순서.
     고른 동작이 기존 기본 동작(questions.json rerun)과 같고 engine fix가 있으면 그 문장을 쓴다.
     쓸 수 있는 후보가 없는 사유는 안내를 내지 않는다. 안내가 하나도 없으면 session.run()이 최종 보류로 끝낸다.
     trend=True(동네 흐름만): 다시 올릴 파일이 없으므로 동네를 다시 고르게 한다(engine fix도 "다른 동네나 업종").
     """
     table = slots.load("fallback/supplement.json")
     rerun = slots.load("fallback/questions.json")["rerun"]
-    side = table["missing_side"]["default"]
+    default_side = table["missing_side"]["default"]
     guide = []
     for reason in result.hold_reasons:
         if trend:
@@ -58,6 +58,7 @@ def explain_hold(result, trend=False, offered=(), area_and_biz=True):
         if rule is None:  # 표에 없는 코드: 지금까지처럼 다시 올리기
             guide.append({"code": reason.code, "action": "reupload", "text": reason.fix, "question_id": None})
             continue
+        side = reason.side if reason.side in rule else default_side
         found = next((c for c in rule.get("any", rule.get(side, []))
                       if _usable(c, table["actions"], offered, area_and_biz)), None)
         if found is None:

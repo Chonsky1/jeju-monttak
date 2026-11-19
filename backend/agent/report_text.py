@@ -50,10 +50,20 @@ def _tail(result):
     return lines
 
 
-def final_hold(hold_codes):
-    """최종 보류 문장(B6). supplement.json의 headline·need만 쓴다. 수치를 넣지 않는다(D2)."""
+def final_hold(hold_reasons):
+    """최종 보류 문장(B6). supplement.json의 headline·need만 쓴다. 수치를 넣지 않는다(D2).
+
+    hold_reasons는 코드 글자 또는 comparison의 {code, side} 항목. 원인 쪽 문장(final_by_side)이 있으면 그것을 쓴다(SH-033).
+    """
     table = slots.load("fallback/supplement.json")
-    rules = [table["rules"][c] for c in dict.fromkeys(hold_codes) if c in table["rules"]]
+    rules = []
+    for r in hold_reasons:
+        code, side = (r, None) if isinstance(r, str) else (r["code"], r.get("side"))
+        rule = table["rules"].get(code)
+        if rule is not None:
+            rule = rule.get("final_by_side", {}).get(side, rule)
+            if rule not in rules:
+                rules.append(rule)
     tpl = table["final_hold"]
     if not rules:
         return [tpl["plain"]]
