@@ -36,12 +36,12 @@ AMOUNT_KIND_TOTAL = "total"
 def _fix_text(span):
     return {
         HOLD_INSUFFICIENT_COMMON_MONTHS: f"내 매출과 비교 데이터가 함께 있는 {2 * span}개월이 필요합니다. "
-        "빠진 달의 매출을 채우거나, 기간이 겹치는 데이터를 고릅니다.",
+        "빠진 달의 매출을 채우거나, 기간이 겹치는 데이터를 골라 주세요.",
         HOLD_TOTAL_UNCERTAIN: "비어 있거나 가려진 값이 있어 합계를 알 수 없습니다. "
-        "값을 채우거나 다른 기간·지역을 고릅니다.",
+        "값을 채우거나 다른 기간·지역을 골라 주세요.",
         HOLD_BASE_AMOUNT_NONPOSITIVE: f"기준이 되는 직전 {span}개월 합이 0 이하입니다. "
-        "기간을 옮기거나 입력 값을 확인합니다.",
-        HOLD_NO_AREA_DATA: "고른 동네·업종에는 비교 자료가 없습니다. 다른 동네나 업종을 고릅니다.",
+        "기간을 옮기거나 입력 값을 확인해 주세요.",
+        HOLD_NO_AREA_DATA: "고른 동네·업종에는 비교 자료가 없습니다. 다른 동네나 업종을 골라 주세요.",
     }
 
 
@@ -54,7 +54,7 @@ def _fix_text_trend(span):
     return {
         **_fix_text(span),
         HOLD_INSUFFICIENT_COMMON_MONTHS: f"이 동네·업종 데이터에 최근 연속 {2 * span}개월이 없습니다. "
-        "다른 동네나 업종을 고릅니다.",
+        "다른 동네나 업종을 골라 주세요.",
     }
 
 LIMIT_TREND_ONLY = "사장님 매출 없이 동네·업종 흐름만 본 결과입니다. 우리 가게 상황은 알 수 없습니다."
@@ -92,13 +92,13 @@ def _months_fix(span, my_series, area_series, months=None):
     """
     n = 2 * span
     if months is None:  # 겹치는 달이 하나도 없음(비교 자료가 아예 없으면 compare가 먼저 NO_AREA_DATA로 끝낸다)
-        return "period", (f"내 매출 기간과 비교 자료 기간이 겹치지 않습니다. 비교 자료가 있는 기간 안의 매출 {n}개월 치를 올립니다. "
+        return "period", (f"내 매출 기간과 비교 자료 기간이 겹치지 않습니다. 비교 자료가 있는 기간 안의 매출 {n}개월 치를 올려 주세요. "
                           f"비교 자료가 있는 기간: {_ym(min(area_series))}~{_ym(max(area_series))}.")
     missing = [_ym(m) for m in months if m not in my_series]
     if missing:
-        return "owner", (f"내 매출과 비교 데이터가 함께 있는 {n}개월이 필요합니다. 빠진 달의 매출을 채워 다시 올립니다. "
+        return "owner", (f"내 매출과 비교 데이터가 함께 있는 {n}개월이 필요합니다. 빠진 달의 매출을 채워 다시 올려 주세요. "
                          f"내 파일에 없는 달: {', '.join(missing)}.")
-    return "area", f"비교 자료에 빠진 달이 있어 최근 {n}개월을 비교할 수 없습니다. 다른 동네나 업종을 고릅니다."
+    return "area", f"비교 자료에 빠진 달이 있어 최근 {n}개월을 비교할 수 없습니다. 다른 동네나 업종을 골라 주세요."
 
 
 def _window(last, span):
