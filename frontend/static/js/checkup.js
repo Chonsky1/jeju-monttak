@@ -571,7 +571,7 @@
     const ask = st.unsavedReport
       ? "보고서를 저장하지 않았어요. 그래도 끝낼까요? (올린 파일과 결과가 지워집니다)"
       : "이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?";
-    const keep = btn("계속 쓰기", () => box.close(), "btn-outline-secondary");
+    const keep = btn("계속 쓰기", () => box.close(), "btn-primary");  // 지키는 쪽을 강조, 지우는 '끝내기'는 보조
     const box = el("dialog", { class: "end-dialog", "aria-labelledby": "end-dialog-text" },
       el("div", { class: "card" },
         el("p", { id: "end-dialog-text" }, ask),
@@ -580,7 +580,7 @@
             box.close();
             try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
             startScreen();
-          }, "btn-primary"),
+          }, "btn-outline-secondary"),
           keep)));
     box.addEventListener("close", () => box.remove());  // Esc로 닫아도 지운다
     document.body.append(box);
