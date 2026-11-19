@@ -3,6 +3,9 @@
 엔진(backend/engine/)은 Django를 모른다. Django와 엔진을 잇는 일은 이 파일만 한다.
 응답·로그에는 업로드 데이터 값, 원본 행, 원래 파일명을 넣지 않는다. 오류는 코드와 줄 번호만.
 """
+import dataclasses
+import json
+import os
 import shutil
 import uuid
 
@@ -12,10 +15,12 @@ from django.shortcuts import render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
+from backend.agent import config as agent_config, session as agent_session
 from backend.engine.errors import EngineError
 from backend.engine.pipeline import diagnose
 
-from .cleanup import delete_run
+from .cleanup import RUN_ID_PATTERN, delete_run
+from .models import AppSetting
 
 # ── web 입력 오류 코드 (사용자 문구는 C가 코드별로 작성) ──
 NO_FILE = "NO_FILE"  # 매출 파일을 올리지 않음
@@ -130,6 +135,140 @@ def api_diagnose(request):
 
     remember_run(request, run_id)
     return JsonResponse({"run_id": run_id, "result": result.to_dict()})
+
+
+# ── Agent 연결 (B의 backend/agent/ 입구 4개를 서버가 전달만 한다) ──
+CONCERN_TYPE = "sales_drop"
+NOT_YOUR_RUN = "NOT_YOUR_RUN"  # 이 세션이 만든 실행 ID가 아님
+UNSUPPORTED = "UNSUPPORTED"  # 아직 지원하지 않는 요청(switch_source 등)
+
+
+def _agent_config(sample_mode):
+    """환경변수 + 운영자 설정. 둘 다 켜져 있을 때만 외부 AI를 쓴다(D8). 꺼지면 규칙 기반으로 끝까지 간다."""
+    config = agent_config.from_env(os.environ, sample_mode=sample_mode)
+    if not AppSetting.load().external_ai_enabled:
+        config = dataclasses.replace(config, enabled=False)
+    return config
+
+
+def _save_session(run_dir, session, sample_mode):
+    # 세션에는 슬롯 값만 있다(agent가 보장). 이 파일은 실행 폴더 안이라 끝내기 때 함께 지워진다.
+    (run_dir / "session.json").write_text(
+        json.dumps({"agent": session.to_dict(), "sample": sample_mode}, ensure_ascii=False), encoding="utf-8")
+
+
+def _load_session(request):
+    """(run_dir, session, sample_mode). 내 세션이 만든 실행 ID만 받는다. 아니면 (None, 오류 응답, None)."""
+    run_id = request.POST.get("run_id", "")
+    if not RUN_ID_PATTERN.match(run_id) or run_id not in request.session.get("run_ids", []):
+        return None, _error(NOT_YOUR_RUN, status=404), None
+    run_dir = settings.RUNS_DIR / run_id
+    try:
+        saved = json.loads((run_dir / "session.json").read_text(encoding="utf-8"))
+        return run_dir, agent_session.AgentSession.from_dict(saved["agent"]), saved["sample"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None, _error(NOT_YOUR_RUN, status=404), None
+
+
+def _owner_csv(request, run_dir, session):
+    """사장님 매출 파일 경로. 업로드(owner_file) 또는 동봉 샘플(sample=normal|missing_apr). 필요 없으면 None, 오류면 응답."""
+    sample = request.POST.get("sample", "").strip()
+    upload = request.FILES.get("owner_file")
+    owner_csv = run_dir / "owner.csv"
+    if sample:
+        if sample not in SAMPLE_OWNER_CSV:
+            return _error(BAD_CHOICE)
+        shutil.copyfile(SAMPLE_OWNER_CSV[sample], owner_csv)
+    elif upload is not None:
+        if not upload.name.lower().endswith(".csv"):
+            return _error(NOT_CSV)
+        if upload.size > MAX_OWNER_FILE_BYTES:
+            return _error(FILE_TOO_LARGE)
+        with open(owner_csv, "wb") as f:
+            for chunk in upload.chunks():
+                f.write(chunk)
+    elif session.plan and any(s["tool"] == "area_trend" for s in session.plan["steps"]):
+        return None  # 동네 흐름만 보기: 사장님 파일이 필요 없다
+    elif not owner_csv.exists():
+        return _error(NO_FILE)
+    return owner_csv
+
+
+def _run_agent(request, run_dir, session, sample_mode, call):
+    """call(owner_csv, area_csv, is_sample, config)을 부르고 AgentResult를 JSON으로. ValueError(형식 오류)는 BAD_CHOICE."""
+    owner_csv = _owner_csv(request, run_dir, session)
+    if isinstance(owner_csv, JsonResponse):
+        return owner_csv
+    area_csv, is_sample = _pick_area_csv(session.slots.get("area"), session.slots.get("biz_cd"))
+    if area_csv is None:
+        return _error(AREA_DATA_NOT_READY)
+    try:
+        result = call(owner_csv, area_csv, is_sample, _agent_config(sample_mode))
+    except ValueError:
+        return _error(BAD_CHOICE)
+    _save_session(run_dir, session, sample_mode)
+    return JsonResponse({"run_id": run_dir.name, "result": result.to_dict()})
+
+
+@require_POST
+def api_agent_start(request):
+    """진료 시작. sample=1이면 샘플 동네·업종을 선택지에 보여 준다. 첫 질문(step)을 돌려준다."""
+    sample_mode = request.POST.get("sample", "") == "1"
+    run_id, run_dir = new_run_dir()
+    remember_run(request, run_id)
+    session, step = agent_session.start(CONCERN_TYPE, _agent_config(sample_mode), run_id=run_id)
+    _save_session(run_dir, session, sample_mode)
+    return JsonResponse({"run_id": run_id, "step": step.to_dict()})
+
+
+@require_POST
+def api_agent_answer(request):
+    """질문 하나에 답한다: question_id와 value(선택지) 또는 other_text(기타 입력) 중 하나."""
+    run_dir, session, sample_mode = _load_session(request)
+    if run_dir is None:
+        return session
+    value, other = request.POST.get("value"), request.POST.get("other_text")
+    try:
+        session, step = agent_session.answer(
+            session, request.POST.get("question_id", ""), _agent_config(sample_mode), value=value, other_text=other)
+    except ValueError:
+        return _error(BAD_CHOICE)
+    _save_session(run_dir, session, sample_mode)
+    return JsonResponse({"run_id": run_dir.name, "step": step.to_dict()})
+
+
+@require_POST
+def api_agent_run(request):
+    """계획 실행(진단). 매출 파일은 owner_file 업로드 또는 sample=normal|missing_apr. 동네 흐름만 보기는 파일이 필요 없다."""
+    run_dir, session, sample_mode = _load_session(request)
+    if run_dir is None:
+        return session
+    return _run_agent(request, run_dir, session, sample_mode,
+                      lambda owner, area, is_sample, config: agent_session.run(session, owner, area, is_sample, config))
+
+
+@require_POST
+def api_agent_rerun(request):
+    """보류 뒤 다시 하기: kind=reupload(새 파일로 진단부터) | reask(question_id를 다시 묻기). switch_source는 아직 없다."""
+    run_dir, session, sample_mode = _load_session(request)
+    if run_dir is None:
+        return session
+    kind = request.POST.get("kind", "")
+    if kind == "switch_source":
+        return _error(UNSUPPORTED)
+    if kind == "reask":
+        try:
+            session, step = agent_session.rerun(
+                session, {"kind": "reask", "question_id": request.POST.get("question_id", "")}, _agent_config(sample_mode))
+        except ValueError:
+            return _error(BAD_CHOICE)
+        _save_session(run_dir, session, sample_mode)
+        return JsonResponse({"run_id": run_dir.name, "step": step.to_dict()})
+    if kind != "reupload":
+        return _error(BAD_CHOICE)
+    return _run_agent(request, run_dir, session, sample_mode,
+                      lambda owner, area, is_sample, config: agent_session.rerun(
+                          session, {"kind": "reupload"}, config, owner, area, is_sample))
 
 
 @require_POST
