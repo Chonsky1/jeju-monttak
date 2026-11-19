@@ -330,3 +330,18 @@ class SupplementAiIndependentTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NoAreaDataTest(unittest.TestCase):
+    """SH-033: 고른 동네·업종의 비교 자료가 아예 없으면 '빠진 달 채우기'가 아니라 동네 다시 고르기로 안내한다."""
+
+    def test_engine_code_guide_and_final_text(self):
+        from decimal import Decimal
+        from backend.engine.compare import compare
+        my = {f"2021{m:02d}": Decimal(1000) for m in range(1, 7)}
+        held = compare(my, {}, "card")
+        self.assertEqual([r.code for r in held.hold_reasons], ["NO_AREA_DATA"])
+        guide = run.explain_hold(held)
+        self.assertEqual([(g["action"], g["question_id"]) for g in guide], [("reask", "q_area")])
+        for text in [held.hold_reasons[0].fix, guide[0]["text"], *report_text.final_hold(["NO_AREA_DATA"])]:
+            self.assertNotIn("빠진 달", text)

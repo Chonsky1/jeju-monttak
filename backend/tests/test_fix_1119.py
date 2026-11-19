@@ -119,4 +119,4 @@ class MonthFactsTest(unittest.TestCase):
 
     def test_trend_fix_has_no_month_facts(self):
         from backend.engine.compare import _fix_text_trend, trend
-        self.assertEqual(trend({}).hold_reasons[0].fix, _fix_text_trend(3)["INSUFFICIENT_COMMON_MONTHS"])
+        self.assertEqual(trend({}).hold_reasons[0].fix, _fix_text_trend(3)["NO_AREA_DATA"])  # 자료가 아예 없으면 SH-033

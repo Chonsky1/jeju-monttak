@@ -178,6 +178,17 @@
         }
       ]
     },
+    "NO_AREA_DATA": {
+      "headline": "고른 동네·업종에는 비교 자료가 없어요.",
+      "need": "비교 자료가 있는 동네·업종",
+      "any": [
+        {
+          "action": "reask",
+          "question_id": "q_area",
+          "text": "고른 동네·업종에는 비교 자료가 없어요. 동네를 다시 골라 주세요."
+        }
+      ]
+    },
     "AREA_BOUNDARY_MISMATCH": {
       "headline": "동네 경계가 비교 자료와 맞지 않아요.",
       "need": "가게 동네와 지역 단위가 같은 비교 자료",
