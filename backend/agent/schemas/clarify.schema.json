@@ -1,0 +1,21 @@
+{
+  "$comment": "되물음 응답 형식. BE-006 초안(11/16, 담당 B). LLM은 다음에 물을 질문을 fallback/questions.json의 id 중에서 고르고, 말투만 다듬을 수 있다. 선택지(choices)는 바꾸지 못한다. LLM이 없으면 questions.json의 order대로 묻는다.",
+  "title": "ClarifyStep",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["next_question_id", "made_by"],
+  "properties": {
+    "next_question_id": {
+      "type": "string",
+      "enum": ["q_area", "q_biz", "q_biz_pick", "q_purpose", "q_span", "q_amount_kind", "q_changes", "done"],
+      "description": "done이면 슬롯이 다 찼다는 뜻. 실제로 다 찼는지는 코드가 다시 확인한다"
+    },
+    "text": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^[^0-9０-９]*$",
+      "description": "질문 문장(선택). 비우면 questions.json의 text를 쓴다. 숫자를 쓰지 않는다"
+    },
+    "made_by": {"type": "string", "enum": ["llm", "rule"]}
+  }
+}

@@ -1,0 +1,95 @@
+{
+  "_about": "되물음으로 채울 빈칸(슬롯) 정의. BE-006 초안(11/16, 담당 B). 값은 이 파일의 choices 안에서만 고른다. 실제 매출 숫자·상호·파일명은 슬롯에 넣지 않는다(D1).",
+  "version": "0.2",
+  "slot_state": "슬롯은 empty / filled / hold 중 하나. 사장님이 extra_choice(\"목록에 없어요\"·\"고르기 어려워요\")를 고르거나 같은 질문에 2번 맞지 않는 답을 내면 hold로 두고 agent 보류 코드를 기록한다. hold도 다 찬 것으로 본다(v3)",
+  "concern_types": [
+    {
+      "value": "sales_drop",
+      "label": "매출이 떨어졌어요",
+      "supported": true
+    }
+  ],
+  "slots": [
+    {
+      "name": "area",
+      "label": "가게 지역",
+      "required": true,
+      "value_format": "\"시 읍면동\" 문자열 (예: \"제주시 애월읍\"). engine E3의 동네 표기와 같게 맞춘다",
+      "filled_by": ["choice", "dictionary"],
+      "source": "dictionaries/areas.json",
+      "sent_to_llm": true
+    },
+    {
+      "name": "biz_cd",
+      "label": "업종",
+      "required": true,
+      "value_format": "업종코드 (예: I56111). docs/02 biz_cd",
+      "filled_by": ["choice", "dictionary"],
+      "source": "dictionaries/biz.json",
+      "rule": "사용자가 고른 업종명을 화면에 다시 보여 주고 확인받는다(docs/04 업종 매핑은 사용자 확인). 후보가 2개 이상인데 고르지 못하면 agent 보류 사유 MULTIPLE_BIZ_MAPPING",
+      "sent_to_llm": true
+    },
+    {
+      "name": "purpose",
+      "label": "확인하고 싶은 것",
+      "required": true,
+      "choices": [
+        {"value": "area_vs_me", "label": "동네 전체 흐름과 우리 가게 흐름 비교하기"},
+        {"value": "trend_only", "label": "우리 동네·업종 흐름만 보고 싶어요", "requires_tool": "area_trend"}
+      ],
+      "filled_by": ["choice"],
+      "sent_to_llm": true
+    },
+    {
+      "name": "span",
+      "label": "비교 기간",
+      "required_if": "purpose 있음",
+      "choices": [
+        {"value": "3", "label": "최근 3개월 흐름을 같은 동네·업종과 비교 (그 전 3개월과 견줘요 · 매출 6개월 치 필요)"},
+        {"value": "6", "label": "최근 6개월 흐름을 같은 동네·업종과 비교 (그 전 6개월과 견줘요 · 매출 12개월 치 필요)"},
+        {"value": "12", "label": "최근 12개월 흐름을 같은 동네·업종과 비교 (그 전 12개월과 견줘요 · 매출 24개월 치 필요)"}
+      ],
+      "note": "engine diagnose()·area_trend()의 span(개월 수)이 된다. 샘플 모드는 묻지 않고 3으로 고정(11/19)",
+      "filled_by": ["choice"],
+      "sent_to_llm": false
+    },
+    {
+      "name": "owner_amount_kind",
+      "label": "가져온 매출 자료 종류",
+      "required_if": "purpose == area_vs_me",
+      "choices": [
+        {"value": "card", "label": "카드 매출만"},
+        {"value": "total", "label": "현금·배달 포함 전체 매출"},
+        {"value": "none", "label": "자료가 없어요", "requires_tool": "area_trend"}
+      ],
+      "note": "card·total은 engine diagnose()의 owner_amount_kind 값과 같다(A와 합의 필요, BE-013). none은 agent 안에서만 쓰고 engine에 넘기지 않는다",
+      "filled_by": ["choice"],
+      "sent_to_llm": true
+    },
+    {
+      "name": "changes",
+      "label": "비교하는 기간 동안 가게 변화",
+      "required_if": "owner_amount_kind in [card, total]",
+      "choices": [
+        {"value": "none", "label": "특별한 변화 없음"},
+        {"value": "opened", "label": "비교하는 기간 안에 새로 열었어요"},
+        {"value": "closed_temp", "label": "한동안 문을 닫은 적이 있어요"},
+        {"value": "channel_change", "label": "배달·포장을 새로 시작하거나 그만뒀어요"},
+        {"value": "unknown", "label": "잘 모르겠어요"}
+      ],
+      "rule": "opened·closed_temp·channel_change면 diagnose 전에 agent가 STATUS_OR_CHANNEL_CHANGE로 hold를 만든다(SH-012 ①). unknown은 보류하지 않고 결과 limits에 한 줄 남긴다(R17)",
+      "filled_by": ["choice"],
+      "sent_to_llm": true
+    }
+  ],
+  "not_asked": [
+    {
+      "name": "period",
+      "reason": "비교 기간의 길이(3·6·12개월)는 span 슬롯으로 묻는다(11/19). 어느 달부터인지는 engine이 공통 월 중 가장 최근 달을 끝으로 정하고 결과 화면에 보여 준다"
+    },
+    {
+      "name": "owner_csv",
+      "reason": "업로드 파일 경로는 web이 실행 ID 폴더에 저장하고 직접 넘긴다. 슬롯·외부 AI 요청에 넣지 않는다(파일명도 경계 대상)"
+    }
+  ]
+}

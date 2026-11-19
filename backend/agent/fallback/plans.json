@@ -1,0 +1,83 @@
+{
+  "_about": "규칙 기반 계획표. 외부 AI가 꺼졌거나, 응답이 schemas/plan.schema.json·아래 rules를 통과하지 못하면 이 표의 계획을 쓴다. BE-006 초안(11/16, 담당 B).",
+  "version": "0.1-draft",
+  "decision_table": [
+    {"purpose": "area_vs_me", "owner_amount_kind": "card", "plan_id": "area_vs_me.card"},
+    {"purpose": "area_vs_me", "owner_amount_kind": "total", "plan_id": "area_vs_me.total"},
+    {"purpose": "area_vs_me", "owner_amount_kind": "none", "plan_id": "area_vs_me.none"},
+    {"purpose": "trend_only", "owner_amount_kind": "*", "plan_id": "trend_only"}
+  ],
+  "plans": {
+    "area_vs_me.card": {
+      "plan_id": "area_vs_me.card",
+      "purpose": "area_vs_me",
+      "owner_amount_kind": "card",
+      "steps": [
+        {"tool": "check_answers", "args": {"area": "$area", "biz_cd": "$biz_cd", "changes": "$changes"}},
+        {"tool": "diagnose", "args": {"owner_csv": "$owner_csv", "area_csv": "$area_csv", "area": "$area", "biz_cd": "$biz_cd", "owner_amount_kind": "card", "is_sample": "$is_sample"},
+         "on": {"comparable": ["make_report", "offer_card"], "reference_only": ["make_report", "offer_card"], "hold": ["explain_hold"]}}
+      ],
+      "why": "카드 매출 자료가 있어 동네 카드 이용액과 같은 기준으로 비교할 수 있음",
+      "made_by": "rule"
+    },
+    "area_vs_me.total": {
+      "plan_id": "area_vs_me.total",
+      "purpose": "area_vs_me",
+      "owner_amount_kind": "total",
+      "steps": [
+        {"tool": "check_answers", "args": {"area": "$area", "biz_cd": "$biz_cd", "changes": "$changes"}},
+        {"tool": "diagnose", "args": {"owner_csv": "$owner_csv", "area_csv": "$area_csv", "area": "$area", "biz_cd": "$biz_cd", "owner_amount_kind": "total", "is_sample": "$is_sample"},
+         "on": {"comparable": ["make_report", "offer_card"], "reference_only": ["make_report", "offer_card"], "hold": ["explain_hold"]}}
+      ],
+      "why": "전체 매출과 카드 이용액은 기준이 달라 참고로만 비교함",
+      "made_by": "rule"
+    },
+    "area_vs_me.none": {
+      "plan_id": "area_vs_me.none",
+      "purpose": "area_vs_me",
+      "owner_amount_kind": "none",
+      "steps": [
+        {"tool": "area_trend", "args": {"area": "$area", "biz_cd": "$biz_cd"}},
+        {"tool": "make_trend_report"},
+        {"tool": "offer_card", "args": {"area": "$area", "biz_cd": "$biz_cd"}}
+      ],
+      "why": "내 가게 자료가 없어 비교는 할 수 없고 동네 흐름만 먼저 보여 줌",
+      "made_by": "rule"
+    },
+    "trend_only": {
+      "plan_id": "trend_only",
+      "purpose": "trend_only",
+      "owner_amount_kind": "none",
+      "steps": [
+        {"tool": "area_trend", "args": {"area": "$area", "biz_cd": "$biz_cd"}},
+        {"tool": "make_trend_report"},
+        {"tool": "offer_card", "args": {"area": "$area", "biz_cd": "$biz_cd"}}
+      ],
+      "why": "동네와 업종의 흐름만 확인하고 싶다고 답함",
+      "made_by": "rule"
+    }
+  },
+  "rules": {
+    "_about": "plan.py가 스키마 검사 다음에 확인하는 순서 규칙. 하나라도 어기면 그 계획을 버리고 decision_table의 계획을 쓴다. 실행 기록에 '대체됨'과 어긴 규칙 이름을 남긴다.",
+    "R1_registered_tools_only": "steps와 on의 도구는 fallback/tools.json에 있는 것만",
+    "R2_plan_matches_answers": "plan_id·purpose·owner_amount_kind가 decision_table에서 슬롯 값으로 찾은 줄과 같아야 함",
+    "R3_check_before_diagnose": "diagnose가 있으면 그 앞에 check_answers가 있어야 함. check_answers가 보류를 내면 diagnose를 건너뛰고 hold로 끝냄(SH-012 ①, A 동의 11/17)",
+    "R4_branch_only_after_diagnose": "on은 diagnose 단계에만 둘 수 있음",
+    "R5_report_needs_result": "make_report는 diagnose의 comparable·reference_only 갈래에서만, make_trend_report는 area_trend 다음에만",
+    "R6_no_card_on_hold": "offer_card는 hold 갈래에 둘 수 없음",
+    "R7_card_public_only": "offer_card는 비교 상대 출처(sources)가 공개 데이터일 때만 실행. 센터 데이터로 비교한 결과면 건너뜀(D9)",
+    "R8_no_owner_data_no_diagnose": "owner_amount_kind가 none이면 diagnose를 넣을 수 없음",
+    "R9_args_placeholders_only": "args 값은 '$슬롯이름' 또는 card·total·true·false만",
+    "R10_max_steps": "steps는 6개 이하",
+    "R11_available_tools_only": "tools.json에서 available이 false인 도구는 쓸 수 없음. 그 도구에 기대는 계획은 결정표에서 빠짐(v3)"
+  },
+  "placeholders": {
+    "$area": "슬롯 area",
+    "$biz_cd": "슬롯 biz_cd",
+    "$changes": "슬롯 changes",
+    "$owner_amount_kind": "슬롯 owner_amount_kind",
+    "$owner_csv": "web이 넘기는 실행 ID 폴더 안 업로드 경로 (외부 AI 요청에 넣지 않음)",
+    "$area_csv": "지역 월 합계 파일 경로 (E7 결과, web·설정이 정함)",
+    "$is_sample": "샘플 데이터 여부 (web·설정이 정함)"
+  }
+}

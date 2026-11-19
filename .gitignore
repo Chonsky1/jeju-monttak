@@ -21,6 +21,29 @@
 # ===== 원본 대용량 다운로드 =====
 backend/data/raw/
 
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ===== Django 실행 중 생기는 것 (개인 데이터·결과가 남을 수 있음) =====
+*.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+runtime/
+tmp/
+*.log
+
+# ===== 설치용 Python 폴더 묶음 (용량, ZIP에만 포함) =====
+dist/
+build/
+python_runtime/
+
 # ===== OS·에디터 부산물 =====
 .DS_Store
 Thumbs.db
