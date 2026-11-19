@@ -72,9 +72,8 @@
     show("가게의 내일을,\n조금 더 선명하게.",
       el("p", { class: "welcome-description" }, "내 가게 매출과 동네의 흐름을 함께 살펴보세요. 몇 가지 질문으로 비교 기준을 확인하고, 근거가 담긴 한 장의 결과로 정리해 드려요."),
       el("div", { class: "welcome-actions" },
-        btn("샘플로 먼저 해 보기", () => { st.isSample = true; st.sample = "normal"; startAgent(); }, "btn-primary"),
-        btn("샘플로 보류 상황 보기", () => { st.isSample = true; st.sample = "missing_apr"; startAgent(); }),
-        btn("내 CSV로 검진하기", () => startAgent())),
+        btn("내 가게 확인하기", () => startAgent(), "btn-primary"),
+        btn("샘플로 해 보기", sampleScreen)),
       el("p", { class: "welcome-preparation" }, "준비물 · 연속 6개월의 월별 매출 CSV"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
@@ -94,6 +93,28 @@
     if (tpl) art.append(tpl.content.cloneNode(true));
     screen.append(copy, art);
     copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
+  }
+  // FE-017: 샘플 안내 화면. 시작 화면에서만 들어오므로 상태 초기화는 startScreen()이 이미 했다
+  function sampleScreen() {
+    setStep(null);
+    showChrome(null);
+    const pick = (sample, label) => {
+      const b = btn("이 예시로 해 보기", () => { st.isSample = true; st.sample = sample; startAgent(); }, "btn-primary");
+      b.setAttribute("aria-label", label);
+      return b;
+    };
+    show("샘플로 해 보기",
+      el("p", {}, "가짜 매출 자료로 진단이 어떻게 흘러가는지 미리 볼 수 있어요. 두 경우 중 하나를 골라 보세요."),
+      el("p", { class: "small text-secondary" }, "질문에서 동네는 '샘플동', 업종은 '샘플업종'을 골라 주세요."),
+      el("div", { class: "card card-body my-3" },
+        el("p", { class: "fw-bold mb-1" }, "정상적으로 비교될 때"),
+        el("p", { class: "mb-2" }, "6개월 매출이 모두 있는 예시예요. 내 가게와 동네 흐름을 비교한 결과까지 볼 수 있어요."),
+        el("div", {}, pick("normal", "정상 예시로 해 보기"))),
+      el("div", { class: "card card-body my-3" },
+        el("p", { class: "fw-bold mb-1" }, "자료가 부족해 보류될 때"),
+        el("p", { class: "mb-2" }, "4월 매출이 빠진 예시예요. 비교를 멈추고 고칠 방법을 알려 준 뒤, 고친 자료로 다시 진단하는 과정까지 볼 수 있어요."),
+        el("div", {}, pick("missing_apr", "보류 예시로 해 보기"))),
+      btn("처음으로", startScreen, "btn-outline-secondary"));
   }
 
   // ── 서버 Agent 연결 (/api/agent/*) ──
