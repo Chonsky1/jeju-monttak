@@ -38,10 +38,11 @@
     }
   },
   "missing_side": {
-    "_about": "어느 쪽 자료 때문에 보류됐는지. 엔진(A)이 알려 줘야 한다(B9 요청, 값 이름은 가정). 엔진이 알려 주지 않으면 unknown으로 보고, unknown 순서는 지금 동작(questions.json rerun)을 맨 앞에 둔다",
+    "_about": "어느 쪽 자료 때문에 보류됐는지. 엔진(A)이 hold_reasons[].side로 알려 준다(B9, SH-033). 엔진이 알려 주지 않으면 unknown으로 보고, unknown 순서는 지금 동작(questions.json rerun)을 맨 앞에 둔다",
     "values": {
       "owner": "사장님 매출 자료가 빠졌거나 이상함",
-      "area": "비교 데이터(동네·제주 전체)가 빠졌거나 기간 밖",
+      "area": "비교 데이터(동네·제주 전체)에 빠진 달이 있음",
+      "period": "내 매출 기간과 비교 데이터 기간이 겹치지 않음(SH-033)",
       "unknown": "엔진이 구분해 주지 않음"
     },
     "default": "unknown"
@@ -50,6 +51,22 @@
     "INSUFFICIENT_COMMON_MONTHS": {
       "headline": "내 매출과 비교 자료가 함께 있는 달이 모자라요.",
       "need": "빠진 달 없이 고른 기간만큼의 매출·비교 자료",
+      "final_by_side": {
+        "_about": "엔진이 알려 준 원인 쪽(hold_reasons[].side)별 최종 보류 문장(SH-033). 없으면 위 headline·need",
+        "owner": {"headline": "내 매출 파일에 빠진 달이 있어요.", "need": "빠진 달 없이 고른 기간만큼의 매출"},
+        "period": {"headline": "내 매출 기간과 비교 자료 기간이 겹치지 않아요.", "need": "비교 자료가 있는 기간의 매출"},
+        "area": {"headline": "비교 자료에 빠진 달이 있어요.", "need": "빠진 달 없이 비교 자료가 있는 동네·업종"}
+      },
+      "period": [
+        {
+          "action": "reupload",
+          "text": "내 매출 기간과 비교 자료 기간이 겹치지 않아요. 비교 자료가 있는 기간의 매출을 올려 주세요."
+        },
+        {
+          "action": "suggest_trend_only",
+          "text": "내 매출 없이 동네·업종 흐름만 먼저 볼 수 있어요."
+        }
+      ],
       "owner": [
         {
           "action": "reupload",
@@ -64,6 +81,11 @@
         {
           "action": "switch_source",
           "text": "매출과 같은 달의 동네 자료가 없어요. 다른 비교 자료로 바꿔 볼 수 있어요."
+        },
+        {
+          "action": "reask",
+          "question_id": "q_area",
+          "text": "비교 자료에 빠진 달이 있어 고른 기간을 비교할 수 없어요. 동네를 다시 골라 주세요."
         },
         {
           "action": "suggest_trend_only",

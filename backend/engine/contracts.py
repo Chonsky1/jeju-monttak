@@ -29,6 +29,9 @@ class HoldReason:
 
     code: str
     fix: str
+    # 보류 원인 쪽(SH-033): owner(내 파일에 빠진 달), period(내 기간과 비교 자료 기간이 안 겹침),
+    # area(비교 자료에 빠진 달). 구분이 없으면 None → agent는 missing_side.default(unknown) 순서
+    side: str = None
 
 
 @dataclass
@@ -77,7 +80,7 @@ class ComparisonResult:
             "my_change_pct": num(self.my_change_pct),
             "area_change_pct": num(self.area_change_pct),
             "gap_pp": num(self.gap_pp),
-            "hold_reasons": [{"code": r.code, "fix": r.fix} for r in self.hold_reasons],
+            "hold_reasons": [{"code": r.code, "fix": r.fix, "side": r.side} for r in self.hold_reasons],
             "limits": list(self.limits),
             "sources": list(self.sources),
             "export_check": None

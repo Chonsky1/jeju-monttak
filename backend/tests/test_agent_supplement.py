@@ -110,8 +110,9 @@ class RerunLimitTest(unittest.TestCase):
         c = final.comparison
         self.assertEqual((c["my_change_pct"], c["area_change_pct"], c["gap_pp"]), (None, None, None))
         self.assertIn({"step": "final_hold"}, self.s.trace)
-        codes = [r["code"] for r in c["hold_reasons"]]
-        self.assertEqual(final.sentences, report_text.final_hold(codes))
+        self.assertEqual([(r["code"], r["side"]) for r in c["hold_reasons"]], [("INSUFFICIENT_COMMON_MONTHS", "owner")])
+        self.assertEqual(final.sentences, report_text.final_hold(c["hold_reasons"]))
+        self.assertIn("내 매출 파일에 빠진 달이 있어요.", final.sentences[0])  # 원인별 문장(SH-033)
         self.assertTrue(final.sentences[0].startswith("이번에는 비교하지 않았어요. 이유: "))
         self.assertTrue(final.sentences[1].startswith("비교하려면 다음이 필요해요: "))
 
@@ -345,3 +346,33 @@ class NoAreaDataTest(unittest.TestCase):
         self.assertEqual([(g["action"], g["question_id"]) for g in guide], [("reask", "q_area")])
         for text in [held.hold_reasons[0].fix, guide[0]["text"], *report_text.final_hold(["NO_AREA_DATA"])]:
             self.assertNotIn("빠진 달", text)
+
+
+class HoldCauseTest(unittest.TestCase):
+    """SH-033: 공통 월 부족도 원인(내 파일 빠진 달·기간 안 겹침·비교 자료 빠진 달)마다 다른 안내와 최종 문장."""
+
+    def _case(self, my_months, area_months):
+        from decimal import Decimal
+        from backend.engine.compare import compare
+        held = compare({m: Decimal(1000) for m in my_months}, {m: Decimal(1000) for m in area_months}, "card")
+        reason = held.to_dict()["hold_reasons"][0]
+        guide = run.explain_hold(held)[0]
+        return reason, guide, report_text.final_hold([reason])
+
+    def test_each_cause(self):
+        full = [f"2021{m:02d}" for m in range(1, 7)]
+        no_apr = [m for m in full if m != "202104"]
+        cases = {  # 원인: (내 달, 비교 자료 달, side, 안내 동작, 최종 문장에 들어갈 말)
+            "owner": (no_apr, full, "owner", "reupload", "내 매출 파일에 빠진 달"),
+            "period": ([f"2019{m:02d}" for m in range(1, 7)], full, "period", "reupload", "기간이 겹치지 않아요"),
+            "area": (full, no_apr, "area", "reask", "비교 자료에 빠진 달"),
+        }
+        for name, (my, area, side, action, final_word) in cases.items():
+            with self.subTest(name):
+                reason, guide, final = self._case(my, area)
+                self.assertEqual((reason["code"], reason["side"]), ("INSUFFICIENT_COMMON_MONTHS", side))
+                self.assertEqual(guide["action"], action)
+                self.assertIn(final_word, final[0])
+                if side != "owner":  # 사장님 파일 탓이 아니면 '빠진 달의 매출을 채우라'고 하지 않는다
+                    for text in [reason["fix"], guide["text"], *final]:
+                        self.assertNotIn("매출을 채워", text)
