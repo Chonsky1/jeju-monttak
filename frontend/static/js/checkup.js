@@ -8,6 +8,8 @@
   const M = window.MOCK;
   const screen = document.getElementById("screen");
 
+  const ym = (s) => String(s).replace(/(\d{4})(\d{2})(?!\d)/g, "$1-$2");  // 202103 → 2021-03 (글자 모양만)
+
   // ── 상태 ──
   let st;
   function reset() {
@@ -69,7 +71,7 @@
   function startScreen() {
     reset();
     setStep(null);
-    show("가게의 내일을,\n조금 더 선명하게.",
+    show("우리 가게 매출,\n동네와 같이 볼까요?",
       el("p", { class: "welcome-description" }, "내 가게 매출과 동네의 흐름을 함께 살펴보세요. 몇 가지 질문으로 비교 기준을 확인하고, 근거가 담긴 한 장의 결과로 정리해 드려요."),
       el("div", { class: "welcome-actions" },
         btn("내 가게 확인하기", () => startAgent(), "btn-primary"),
@@ -221,7 +223,7 @@
     }
     body.push(choices);
     if (step.allow_other) {
-      const input = el("input", { class: "form-control", id: "other", maxlength: 30 });
+      const input = el("input", { class: "form-control", id: "other", maxlength: 30, placeholder: "목록에 없으면 직접 적어 주세요" });
       body.push(el("div", { class: "input-group mt-3" },
         el("label", { class: "input-group-text", for: "other" }, "기타"), input,
         btn("확인", () => input.value.trim() && answer(input.value.trim(), input.value.trim(), true), "btn-primary")));
@@ -294,10 +296,15 @@
     setStep(1);
     show("매출 파일을 올려 주세요.",
       el("label", { class: "form-label", for: "owner-file" }, "CSV 파일 고르기"), input,
-      el("ul", { class: "small text-secondary mt-2" },
-        el("li", {}, "CSV는 엑셀에서 \"다른 이름으로 저장\" → 파일 형식 \"CSV UTF-8\"을 고르면 만들어져요."),
-        el("li", {}, "CSV 파일만 올릴 수 있어요. 엑셀은 \"다른 이름으로 저장 → CSV\"로 바꿔 주세요."),
-        el("li", {}, "필요한 칸: ym(연월, 예: 202104), amount(매출액)")),
+      el("p", { class: "upload-tip" }, "엑셀 파일은 \"다른 이름으로 저장\" → 파일 형식 \"CSV UTF-8\"로 저장한 뒤 올려 주세요."),
+      el("figure", { class: "upload-example" },
+        el("figcaption", {}, "파일은 이렇게 생겨야 해요 (첫 줄은 칸 이름 그대로)"),
+        el("table", {},
+          el("thead", {}, el("tr", {}, el("th", {}, "ym"), el("th", {}, "amount"))),
+          el("tbody", {},
+            el("tr", {}, el("td", {}, "202104"), el("td", {}, "3500000")),
+            el("tr", {}, el("td", {}, "202105"), el("td", {}, "3200000")))),
+        el("p", { class: "upload-example-note" }, "ym은 연월 여섯 자리, amount는 그달 매출액(원, 쉼표 없이)이에요.")),
       msg,
       el("div", { class: "mt-3" }, btn("다음", () => {
         if (!input.files.length) { msg.textContent = "파일을 골라 주세요."; return; }
@@ -313,7 +320,7 @@
     setStep(2);
     show("이렇게 이해했어요.",
       el("div", { class: "mb-4" }, ...step.answers.map((a) => el("div", { class: "answer-row" },
-        el("span", { class: "name" }, a.question),
+        el("span", { class: "name" }, (M.questions.find((x) => x.question_id === a.question_id) || {}).short || a.question),
         el("span", { class: "value" }, a.label),
         btn("고칠래요", () => fix(a.question_id), "btn-sm btn-outline-secondary")))),
       !st.isSample && st.file ? el("p", { class: "small text-secondary" }, "올린 파일: " + st.file.name) : null,
@@ -364,11 +371,11 @@
   function evidence(r) {
     const rows = [];
     if (r.sources && r.sources.length) {
-      rows.push(el("dt", {}, "근거"), el("dd", {}, r.sources.map((s) => `${s.name} ${s.period}`).join(", ")));
+      rows.push(el("dt", {}, "근거"), el("dd", {}, r.sources.map((s) => `${s.name} ${ym(s.period)}`).join(", ")));
     }
     if (r.period) {
       rows.push(el("dt", {}, "비교 기간"),
-        el("dd", {}, `최근 ${r.period.recent[0]}~${r.period.recent[1]} / 직전 ${r.period.prior[0]}~${r.period.prior[1]}`));
+        el("dd", {}, `최근 ${ym(r.period.recent[0])}~${ym(r.period.recent[1])} / 직전 ${ym(r.period.prior[0])}~${ym(r.period.prior[1])}`));
     }
     if (r.limits && r.limits.length) {
       rows.push(el("dt", {}, "한계"), el("dd", {}, el("ul", {}, ...r.limits.map((t) => el("li", {}, t)))));
@@ -537,22 +544,21 @@
     const ask = st.unsavedReport
       ? "보고서를 저장하지 않았어요. 그래도 끝낼까요? (올린 파일과 결과가 지워집니다)"
       : "이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?";
-    const close = () => { box.remove(); document.removeEventListener("keydown", onKey); endBtn.focus(); };
-    const onKey = (e) => { if (e.key === "Escape") close(); };
-    const keep = btn("계속 쓰기", close, "btn-outline-secondary");
-    const box = el("div", { class: "end-dialog" },
-      el("div", { class: "card", role: "dialog", "aria-modal": "true", "aria-labelledby": "end-dialog-text" },
+    const keep = btn("계속 쓰기", () => box.close(), "btn-outline-secondary");
+    const box = el("dialog", { class: "end-dialog", "aria-labelledby": "end-dialog-text" },
+      el("div", { class: "card" },
         el("p", { id: "end-dialog-text" }, ask),
         el("div", { class: "d-flex flex-wrap gap-2 justify-content-end" },
           btn("끝내기", async () => {
-            box.remove(); document.removeEventListener("keydown", onKey);
+            box.close();
             try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
             startScreen();
           }, "btn-primary"),
           keep)));
-    document.addEventListener("keydown", onKey);
+    box.addEventListener("close", () => box.remove());  // Esc로 닫아도 지운다
     document.body.append(box);
-    keep.focus();
+    keep.setAttribute("autofocus", "");  // 열자마자 Enter로 데이터가 지워지지 않게
+    box.showModal();
   }
   endBtn.addEventListener("click", endDialog);
 
