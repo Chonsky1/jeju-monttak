@@ -15,6 +15,8 @@
     reference_only: { label: "참고로만", bg: "#fcefc4", fg: "#6b4e00", bar: "#c2560a" },
   };
 
+  const ym = (s) => String(s).replace(/(\d{4})(\d{2})(?!\d)/g, "$1-$2");  // 202103 → 2021-03 (글자 모양만)
+
   // 저장해도 되는 결과인지 (F7 규칙 3)
   function canSave(result) {
     return !!result && result.status !== "hold" && !!result.export_check && result.export_check.passed === true;
@@ -105,8 +107,8 @@
     // 6. 근거·비교 기간·한계 (숫자보다 먼저, D3)
     const boxTop = y;
     y += 28; font(ctx, 26);
-    if (r.sources && r.sources.length) y = wrap(ctx, "근거: " + r.sources.map((x) => `${x.name} ${x.period}`).join(", "), M + 28, y, inner, 40);
-    if (r.period) y = wrap(ctx, `비교 기간: 최근 ${r.period.recent[0]}~${r.period.recent[1]} / 직전 ${r.period.prior[0]}~${r.period.prior[1]}`, M + 28, y, inner, 40);
+    if (r.sources && r.sources.length) y = wrap(ctx, "근거: " + r.sources.map((x) => `${x.name} ${ym(x.period)}`).join(", "), M + 28, y, inner, 40);
+    if (r.period) y = wrap(ctx, `비교 기간: 최근 ${ym(r.period.recent[0])}~${ym(r.period.recent[1])} / 직전 ${ym(r.period.prior[0])}~${ym(r.period.prior[1])}`, M + 28, y, inner, 40);
     if (r.limits && r.limits.length) {
       font(ctx, 26, true); ctx.fillText("한계", M + 28, y + 6); y += 46; font(ctx, 26);
       for (const t of r.limits) y = wrap(ctx, "· " + t, M + 28, y, inner, 40);
