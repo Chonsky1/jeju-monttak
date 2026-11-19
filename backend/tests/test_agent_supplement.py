@@ -113,7 +113,7 @@ class RerunLimitTest(unittest.TestCase):
         codes = [r["code"] for r in c["hold_reasons"]]
         self.assertEqual(final.sentences, report_text.final_hold(codes))
         self.assertTrue(final.sentences[0].startswith("이번에는 비교하지 않았어요. 이유: "))
-        self.assertTrue(final.sentences[1].startswith("다음 자료가 있으면 비교할 수 있어요: "))
+        self.assertTrue(final.sentences[1].startswith("비교하려면 다음이 필요해요: "))
 
     def test_no_run_after_final_hold(self):
         S.run(self.s, OWNER_MISSING_APR, AREA, True, self.cfg)
@@ -220,7 +220,7 @@ class FinalHoldTextTest(unittest.TestCase):
         rule = self.table["rules"]["INSUFFICIENT_COMMON_MONTHS"]
         self.assertEqual(report_text.final_hold(["INSUFFICIENT_COMMON_MONTHS"]), [
             f"이번에는 비교하지 않았어요. 이유: {rule['headline']}",
-            f"다음 자료가 있으면 비교할 수 있어요: {rule['need']}",
+            f"비교하려면 다음이 필요해요: {rule['need']}",
         ])
 
     def test_several_codes_joined_once_each(self):
