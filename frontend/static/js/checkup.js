@@ -352,7 +352,11 @@
         el("span", { class: "name" }, (M.questions.find((x) => x.question_id === a.question_id) || {}).short || a.question),
         el("span", { class: "value" }, a.label),
         btn("고칠래요", () => fix(a.question_id), "btn-sm btn-outline-secondary")))),
-      !st.isSample && st.file ? el("p", { class: "small text-secondary" }, "올린 파일: " + st.file.name) : null,
+      // 잘못 올린 파일을 진단 전에 바꾼다(답은 그대로, 파일만 다시 고른 뒤 이 화면으로)
+      !st.isSample && st.file ? el("div", { class: "answer-row" },
+        el("span", { class: "name" }, "올린 파일"),
+        el("span", { class: "value" }, st.file.name),
+        btn("다른 파일 고르기", () => uploadScreen(() => confirmScreen(step)), "btn-sm btn-outline-secondary")) : null,
       el("p", { class: "fw-bold" }, "이 순서로 진단할게요."),
       el("ol", {}, ...step.plan_summary.map((s) => el("li", {}, s))),
       btn("진단 시작", diagnose, "btn-primary btn-lg"));
