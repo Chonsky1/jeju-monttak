@@ -283,11 +283,10 @@
     const asked = M.questions.filter((x) => x.question_id === step.question_id || (!skipped(x) && (st.answers[x.question_id] || x.ask_if(st.answers))));
     const qList = el("li", { class: "q-list", "aria-label": "질문 진행" }, ...asked.map((x) =>
       el("span", { class: x.question_id === step.question_id ? "now" : st.answers[x.question_id] ? "done" : "" }, x.short)));
-    const rail = el("aside", { class: "q-rail", "aria-label": "진행 단계와 사용 안내" },
-      el("p", { class: "q-label" }, "진행 단계"),
-      el("ol", { class: "q-steps" },
-        el("li", { class: "on" }, el("span", {}, "1"), "질문"), qList,
-        el("li", {}, el("span", {}, "2"), "파일"), el("li", {}, el("span", {}, "3"), "확인"), el("li", {}, el("span", {}, "4"), "결과")),
+    // 1~4 단계는 위쪽 가로 막대(#steps) 하나로만 보여 주고, 여기에는 질문 안의 진행만 둔다
+    const rail = el("aside", { class: "q-rail", "aria-label": "질문 진행과 사용 안내" },
+      el("p", { class: "q-label" }, "질문 진행"),
+      el("ol", { class: "q-steps" }, qList),
       el("div", { class: "q-first" }, el("p", { class: "q-label" }, "처음이세요?"),
         el("ul", {},
           el("li", {}, "고른 답은 \"이전 질문\"이나 확인 화면의 \"고칠래요\"로 언제든 바꿀 수 있어요."),

@@ -180,10 +180,7 @@ body>header, body>main, body>footer { position:relative; z-index:1; }
 .q-rail { padding:22px 20px; }
 .q-steps { list-style:none; margin:0; padding:0; display:grid; gap:2px; }
 .q-steps>li { display:flex; align-items:center; gap:10px; font-size:16px; padding:5px 0; color:var(--ink-soft); }
-.q-steps>li:not(.q-list)>span { width:26px; height:26px; flex:none; border-radius:50%; display:grid; place-items:center; font-size:14px; border:1.5px solid var(--line); background:var(--surface); font-variant-numeric:tabular-nums; }
-.q-steps>li.on { color:var(--brand-strong); font-weight:600; }
-.q-steps>li.on:not(.q-list)>span { border-color:var(--brand); color:var(--brand); }
-.q-steps>li.q-list { display:grid; gap:4px; padding:2px 0 8px 36px; }
+.q-steps>li.q-list { display:grid; gap:4px; padding:2px 0 8px; }
 .q-list span { font-size:15px; display:flex; align-items:center; gap:8px; color:var(--ink-soft); }
 .q-list span::before { content:""; width:8px; height:8px; border-radius:50%; background:var(--line); flex:none; }
 .q-list span.done { color:var(--ink); }
@@ -208,10 +205,9 @@ body>header, body>main, body>footer { position:relative; z-index:1; }
 .q-preview .pv-nums b { display:block; font-family:var(--font-head); font-size:24px; color:#cfc6b1; }
 .q-preview .pv-nums small { font-size:13px; color:var(--ink-soft); }
 .q-preview .note { font-size:14px; color:var(--ink-soft); margin:12px 0 0; }
-@media(min-width:1200px) { body:has(#screen.question) #steps { display:none; } }
 @media(max-width:1199px) {
  #screen.question { max-width:820px; grid-template-columns:1fr; }
- .q-preview { order:2; } .q-rail { order:3; } .q-rail .q-steps { display:none; } .q-rail .q-first { border:0; margin:0; padding:0; }
+ .q-preview { order:2; } .q-rail { order:3; } .q-rail .q-steps, .q-rail>.q-label { display:none; } .q-rail .q-first { border:0; margin:0; padding:0; }
 }
 @media(max-width:650px) { .why { flex-direction:column; gap:2px; } .q-main { padding:26px 22px; } .deco-corner { display:none; } .deco-sky { height:160px; } }
 @media(min-width:1000px) { #screen:has(.numbers) { max-width:960px; } }
