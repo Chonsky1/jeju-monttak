@@ -33,6 +33,20 @@ LLM은 **고르기만** 합니다. 다음에 물을 질문을 목록에서 고�
 | `dictionaries/areas.json`, `biz.json` | '기타'로 입력한 말을 동네·업종으로 맞추는 사전(시연 후보만) | agent |
 | `examples/example1_card.json`, `example2_total.json` | 같은 고민, 매출 종류만 다른 두 시나리오 | 팀 확인, 테스트 |
 
+### 보류 안내 → 다시 하기 요청 (화면 연결용, 11/19)
+
+결과가 `hold`이면 `result.hold_guide`에 사유마다 `{code, action, text, question_id}` 1개가 옵니다. 화면은 버튼을 누르면 `action`에 따라 `POST /api/agent/rerun`을 아래처럼 보냅니다(서버 규격은 `backend/web/README.md` "주소"). **`action` 값을 `kind`에 그대로 넣으면 안 되는 경우가 있습니다.**
+
+| `action` | 보낼 요청 | 비고 |
+|---|---|---|
+| `reupload` | `kind=reupload` + 새 `owner_file`(또는 `sample`) | 진단부터 다시 |
+| `reask` | `kind=reask` + `question_id`(안내에 들어 있음) | 그 질문부터 다시 |
+| `suggest_trend_only` | **`kind=reask`** + `question_id`(안내에 들어 있음, `q_purpose`) | 목적 질문에서 '흐름만'을 고르게 함. `kind=suggest_trend_only`로 보내면 `BAD_CHOICE` |
+| `switch_source` | 보내지 않음 | 동결 버전에서는 `UNSUPPORTED`. 제안 자료가 없어 안내에도 나오지 않음 |
+
+- 대응의 근거는 `fallback/supplement.json`의 `actions.<action>.rerun`입니다.
+- `hold_guide`가 비어 있으면 최종 보류입니다(쓸 수 있는 후보가 없거나, 재판정 2번을 다 씀 → `reruns_left=0`). 다시 하기 버튼을 보이지 않습니다.
+
 ### 흐름
 
 | 단계 | 하는 일 | 외부 AI가 있을 때 | 없을 때 |
