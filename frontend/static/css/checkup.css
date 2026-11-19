@@ -59,12 +59,10 @@ main.container { flex:1; padding-top:36px!important; padding-bottom:40px!importa
 .welcome-preparation { margin:18px 0 0; font-size:15px; color:var(--ink-soft); }
 .welcome-preparation::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--sea); margin-right:8px; vertical-align:2px; }
 .welcome-guide { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:20px 0 4px; }
-.welcome-guide>div { padding:12px 14px; border-radius:10px; background:var(--surface); border:1px solid var(--line); min-width:0; }
-#screen .welcome-guide h3 { font-size:17px; margin:0 0 2px; }
-.welcome-guide>div:nth-child(1) h3 { color:#127f83; }
-.welcome-guide>div:nth-child(2) h3 { color:#3f7a34; }
-.welcome-guide>div:nth-child(3) h3 { color:var(--gyul-deep); }
-.welcome-guide p { font-size:15px; line-height:1.55; margin:0; color:var(--ink-soft); word-break:keep-all; }
+.welcome-guide>div { padding:18px 14px 16px; border-radius:12px; background:color-mix(in srgb,var(--gyul) 6%,var(--surface)); border:1px solid color-mix(in srgb,var(--gyul) 18%,var(--line)); min-width:0; text-align:center; }
+.guide-icon { display:block; width:34px; height:34px; margin:0 auto 10px; color:var(--gyul-deep); }
+.guide-icon svg { width:100%; height:100%; display:block; }
+.welcome-guide p { font-size:15px; line-height:1.55; margin:0; color:var(--ink); word-break:keep-all; }
 .welcome-copy>.small { font-size:15px; margin:14px 0 0; }
 .welcome-copy>p:last-child { text-align:left!important; margin-top:12px!important; }
 .welcome-copy a { color:var(--ink-soft)!important; }
@@ -251,9 +249,6 @@ body>header, body>main, body>footer { position:relative; z-index:1; }
 .welcome-art::before { top:0; bottom:0; left:0; width:64px; background:linear-gradient(to right,var(--sand),color-mix(in srgb,var(--sand) 0%,transparent)); }
 .welcome-art::after { inset:0; opacity:.22; mix-blend-mode:multiply; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .33 0 0 0 0 .22 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"); }
 /* 안내 세 칸이 똑같은 흰 상자로 보이지 않게, 각 색을 옅게 깐다 */
-.welcome-guide>div:nth-child(1) { background:color-mix(in srgb,var(--sea) 9%,var(--surface)); border-color:color-mix(in srgb,var(--sea) 25%,var(--line)); }
-.welcome-guide>div:nth-child(2) { background:color-mix(in srgb,var(--oreum) 11%,var(--surface)); border-color:color-mix(in srgb,var(--oreum) 28%,var(--line)); border-radius:12px 8px 12px 8px; }
-.welcome-guide>div:nth-child(3) { background:color-mix(in srgb,var(--gyul) 10%,var(--surface)); border-color:color-mix(in srgb,var(--gyul) 28%,var(--line)); }
 /* 아래 풍경 위에 놓인 바닥글: 상자 모서리 대신 가장자리가 번지게 */
 .site-footer { background:color-mix(in srgb,var(--sand) 92%,transparent); box-shadow:0 0 14px 10px color-mix(in srgb,var(--sand) 92%,transparent); border-radius:12px; }
 @media(max-width:900px) {

@@ -35,6 +35,7 @@
   }
   function show(title, ...body) {
     screen.classList.remove("welcome", "question");
+    document.getElementById("end-btn").hidden = false;
     st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
     screen.replaceChildren(el("h1", { id: "screen-title", tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
     screen.querySelector("h1").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
@@ -72,29 +73,41 @@
     reset();
     setStep(null);
     show("우리 가게 매출,\n동네와 같이 볼까요?",
-      el("p", { class: "welcome-description" }, "내 가게 매출과 동네의 흐름을 함께 살펴보세요. 몇 가지 질문으로 비교 기준을 확인하고, 근거가 담긴 한 장의 결과로 정리해 드려요."),
+      el("p", { class: "welcome-description" }, "내 가게 매출과 동네 흐름을 함께 살펴보세요.", el("br"), "몇 가지 질문으로 기준을 확인하고, 결과를 한 장으로 정리해 드려요."),
       el("div", { class: "welcome-actions" },
         btn("내 가게 확인하기", () => startAgent(), "btn-primary"),
-        btn("샘플로 해 보기", sampleScreen)),
-      el("p", { class: "welcome-preparation" }, "준비물 · 월별 매출 파일(엑셀에서 CSV로 저장한 것) · 3개월 비교면 6개월 치, 12개월 비교면 24개월 치"),
+        btn("샘플로 진행하기", sampleScreen)),
+      el("p", { class: "welcome-preparation" }, "월별 매출 CSV 파일 · 3개월 비교면 6개월 치, 6개월이면 12개월 치, 12개월이면 24개월 치"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
         el("a", { href: "/admin/", class: "link-secondary" }, "운영자 설정")));
     // 시안 C: 왼쪽 글·버튼·3단계 안내, 오른쪽 섬 그림(index.html의 template)
     screen.classList.add("welcome");
+    document.getElementById("end-btn").hidden = true;  // 시작 화면엔 지울 것이 없다
     const copy = el("div", { class: "welcome-copy" });
     while (screen.firstChild) copy.append(screen.firstChild);
     const guide = el("div", { class: "welcome-guide" },
-      el("div", {}, el("h3", {}, "확인"), el("p", {}, "동네·업종·매출 기준을 하나씩")),
-      el("div", {}, el("h3", {}, "비교"), el("p", {}, "같은 기준인지 먼저 살펴봐요")),
-      el("div", {}, el("h3", {}, "정리"), el("p", {}, "근거와 한계를 한 장에")));
+      el("div", {}, guideIcon("search"), el("p", {}, "동네·업종·매출 기준을 확인해요")),
+      el("div", {}, guideIcon("compare"), el("p", {}, "같은 기준인지 비교해요")),
+      el("div", {}, guideIcon("report"), el("p", {}, "근거와 한계를 한 장에 정리해요")));
     copy.querySelector(".welcome-preparation").after(guide);
     const art = el("div", { class: "welcome-art" });
     const tpl = document.getElementById("island-art");
     if (tpl) art.append(tpl.content.cloneNode(true));
     screen.append(copy, art);
     copy.querySelector("h1").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
+  }
+  // 시작 화면 안내 칸 아이콘(직접 그린 선 아이콘, 장식이라 화면낭독기에서 숨김)
+  function guideIcon(kind) {
+    const paths = {
+      search: '<circle cx="14" cy="14" r="8"/><path d="M20 20l7 7"/>',
+      compare: '<rect x="4" y="5" width="13" height="17" rx="2"/><rect x="15" y="10" width="13" height="17" rx="2"/><path d="M8 11h5M8 15h3M19 16h5M19 20h5"/>',
+      report: '<rect x="7" y="5" width="18" height="23" rx="2"/><path d="M12 5V3h8v2"/><path d="M11 14l2 2 3-3M18 14h3M11 21l2 2 3-3M18 21h3"/>',
+    };
+    const span = el("span", { class: "guide-icon", "aria-hidden": "true" });
+    span.innerHTML = `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${paths[kind]}</svg>`;
+    return span;
   }
   // FE-017: 샘플 안내 화면. 시작 화면에서만 들어오므로 상태 초기화는 startScreen()이 이미 했다
   function sampleScreen() {
