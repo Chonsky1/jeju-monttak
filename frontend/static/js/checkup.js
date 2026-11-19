@@ -107,7 +107,7 @@
     };
     show("샘플로 해 보기",
       el("p", {}, "가짜 매출 자료로 진단이 어떻게 흘러가는지 미리 볼 수 있어요. 두 경우 중 하나를 골라 보세요."),
-      el("p", { class: "small text-secondary" }, "질문에서 동네는 '샘플동', 업종은 '샘플업종'을 골라 주세요."),
+      el("p", { class: "small text-secondary" }, "샘플은 동네 '샘플동', 업종 '샘플업종', 비교 기간 3개월로 정해져 있어 그 질문은 건너뛰어요."),
       el("div", { class: "card card-body my-3" },
         el("p", { class: "fw-bold mb-1" }, "정상적으로 비교될 때"),
         el("p", { class: "mb-2" }, "6개월 매출이 모두 있는 예시예요. 내 가게와 동네 흐름을 비교한 결과까지 볼 수 있어요."),
@@ -166,10 +166,10 @@
   }
 
   // ── 2. 되물음 (kind=question) ──
+  const skipped = (x) => st.isSample && ["q_area", "q_biz", "q_span"].includes(x.question_id);  // 샘플은 동네·업종·기간을 묻지 않는다
   function questionScreen(step) {
     showChrome(step.made_by);
     setStep(0);
-    const skipped = (x) => st.isSample && ["q_area", "q_biz", "q_span"].includes(x.question_id);  // 샘플은 동네·업종·기간을 묻지 않는다
     const total = M.questions.filter((x) => x.ask_if(st.answers) && !skipped(x)).length;
     const done = st.history.length;
     const meta = M.questions.find((x) => x.question_id === step.question_id) || {};
