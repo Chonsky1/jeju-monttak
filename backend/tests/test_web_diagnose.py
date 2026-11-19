@@ -113,9 +113,30 @@ class DiagnoseApiTest(TestCase):
         self.assertEqual(self.post(big).json()["error"]["code"], "FILE_TOO_LARGE")
 
     def test_real_area_without_hub_file(self):
-        with mock.patch("backend.web.views.HUB_AREA_CSV", self.runs_dir / "없음.csv"):
+        with mock.patch("backend.web.views.HUB_AREA_CSV", self.runs_dir / "없음.csv"),                 mock.patch("backend.web.views.RAW_DATA_DIR", self.runs_dir / "raw없음"):
             response = self.post(upload(DATA_DIR / "sample_owner_normal.csv"), area="제주시 연동", biz_cd="I56111")
         self.assertEqual(response.json()["error"]["code"], "AREA_DATA_NOT_READY")
+        self.assertEqual(self.run_folders(), [])
+
+    def test_real_area_uses_bc_raw(self):
+        """BC카드 원본이 raw 폴더에 있으면 그 동네·큰 분류 월 합계로 비교한다(값은 테스트용 가짜)."""
+        raw = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, raw, ignore_errors=True)
+        lines = ["기준연월,관광객구분,읍면동코드,읍면동명,지역명,업종명,소비금액(원)"]
+        for ym in ("202011", "202012", "202101", "202102", "202103", "202104", "202105"):
+            lines.append(f"{ym},도민,1,연동,제주시 동지역,음식점업,100")
+            lines.append(f"{ym},외국인 관광객,1,연동,제주시 동지역,음식점업,100")
+        (raw / "BC카드 개인_업종별 데이터_2020-11~2021-05.csv").write_text("\n".join(lines) + "\n", encoding="utf-8-sig")
+        with mock.patch("backend.web.views.RAW_DATA_DIR", raw):
+            response = self.post(upload(DATA_DIR / "sample_owner_normal.csv"), area="제주시 연동", biz_cd="I56111")
+        self.assertEqual(response.status_code, 200)
+        result = response.json()["result"]
+        self.assertEqual(result["status"], "comparable")
+        self.assertEqual(result["area_change_pct"], 0.0)
+        self.assertEqual(result["sources"][0]["source"], "bc_card")
+        self.assertEqual(result["sources"][0]["name"], "제주관광빅데이터플랫폼 「제주 권역별 카드 소비」")
+        self.assertTrue(any("BC카드 큰 분류 「음식점업」" in t for t in result["limits"]))
+        self.assertNotIn("샘플 기능 검증 데이터입니다.", result["limits"])
 
     # ── 요청 방식·보안 ──
 

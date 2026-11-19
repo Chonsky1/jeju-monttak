@@ -2,7 +2,10 @@
   제출용 묶음 만들기 (설계_기능명세.md F9). 개발 PC에서만 실행한다. 센터 PC에서는 pip을 쓰지 않는다.
 
   사용법 (레포 루트에서):
-    powershell -ExecutionPolicy Bypass -File package\make_package.ps1 -PythonZip <python-3.12.9-embed-amd64.zip 경로> [-Zip]
+    powershell -ExecutionPolicy Bypass -File package\make_package.ps1 -PythonZip <python-3.12.9-embed-amd64.zip 경로> [-DataDir <공개 데이터 폴더>] [-Zip]
+
+  -DataDir: 공개 데이터 CSV(허브 매쉬업·허브 업종별 성별 카드·BC카드)를 app\backend\data\raw\ 에 복사한다.
+            레포(GitHub)에는 올리지 않고 묶음에만 넣는다(운영진 답변 11/17: 외부 재배포 불가, ZIP 포함 가능).
 
   결과: build\몬딱가게\ (git에 올라가지 않음). -Zip이면 build\몬딱가게.zip 도 만든다.
   이 파일은 UTF-8(BOM)으로 저장한다(Windows PowerShell 5.1이 한글을 읽도록).
@@ -10,6 +13,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$PythonZip,
     [string]$OutName = "몬딱가게",
+    [string]$DataDir = "",
     [switch]$Zip
 )
 $ErrorActionPreference = "Stop"
@@ -47,6 +51,17 @@ git archive --format=zip -o $tmp HEAD
 if ($LASTEXITCODE -ne 0) { throw "git archive 실패" }
 Expand-Archive -Path $tmp -DestinationPath (Join-Path $Out "app")
 Remove-Item $tmp
+
+if ($DataDir) {
+    if (-not (Test-Path $DataDir)) { throw "데이터 폴더가 없습니다: $DataDir" }
+    # 대회 제공 xlsx(데이터목록·예시데이터)는 외부 배포 금지라 CSV만 넣는다.
+    $csv = Get-ChildItem $DataDir -File -Filter *.csv
+    if (-not $csv) { throw "데이터 폴더에 CSV가 없습니다: $DataDir" }
+    $rawDir = Join-Path $Out "app\backend\data\raw"
+    New-Item -ItemType Directory -Force $rawDir | Out-Null
+    Copy-Item $csv.FullName $rawDir
+    Write-Host "공개 데이터 $($csv.Count)개 복사: $rawDir"
+}
 
 Write-Host "[5/6] 설치·실행 파일 복사"
 Copy-Item (Join-Path $PSScriptRoot "install.bat"), (Join-Path $PSScriptRoot "run.bat"), (Join-Path $PSScriptRoot "serve.py") $Out
