@@ -263,7 +263,7 @@ def run(session, owner_csv_path, area_csv_path, is_sample, config):
     result.reruns_left = MAX_RERUNS + 1 - session.holds
     if result.reruns_left == 0:
         result.hold_guide = []  # 최종 보류: 더 제안하지 않는다
-        result.sentences = report_text.final_hold(r["code"] for r in result.comparison["hold_reasons"])
+        result.sentences = report_text.final_hold(result.comparison["hold_reasons"])  # {code, side}: 원인별 문장(SH-033)
         trace.add(session, "final_hold")
     return result
 

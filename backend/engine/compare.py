@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from .contracts import (
     HOLD_BASE_AMOUNT_NONPOSITIVE,
     HOLD_INSUFFICIENT_COMMON_MONTHS,
+    HOLD_NO_AREA_DATA,
     HOLD_TOTAL_UNCERTAIN,
     STATUS_COMPARABLE,
     STATUS_HOLD,
@@ -40,6 +41,7 @@ def _fix_text(span):
         "값을 채우거나 다른 기간·지역을 고릅니다.",
         HOLD_BASE_AMOUNT_NONPOSITIVE: f"기준이 되는 직전 {span}개월 합이 0 이하입니다. "
         "기간을 옮기거나 입력 값을 확인합니다.",
+        HOLD_NO_AREA_DATA: "고른 동네·업종에는 비교 자료가 없습니다. 다른 동네나 업종을 고릅니다.",
     }
 
 
@@ -70,12 +72,12 @@ def _change_pct(prior_sum, recent_sum):
     return pct.quantize(PCT_STEP, rounding=ROUND_HALF_UP)
 
 
-def _hold(period, codes, fix_text, span):
+def _hold(period, codes, fix_text, span, side=None):
     return ComparisonResult(
         status=STATUS_HOLD,
         period=period,
         span_months=span,
-        hold_reasons=[HoldReason(code=c, fix=fix_text[c]) for c in codes],
+        hold_reasons=[HoldReason(code=c, fix=fix_text[c], side=side) for c in codes],
     )
 
 
@@ -84,16 +86,19 @@ def _ym(ym):
 
 
 def _months_fix(span, my_series, area_series, months=None):
-    """INSUFFICIENT_COMMON_MONTHS 문장 끝에 붙일 사실: 내 파일에 없는 달, 또는 비교 자료가 있는 기간. 금액은 넣지 않는다(SH-024)."""
-    base = _fix_text(span)[HOLD_INSUFFICIENT_COMMON_MONTHS]
-    if months is None:  # 겹치는 달이 하나도 없음
-        if not area_series:
-            return base
-        return f"{base} 비교 자료가 있는 기간: {_ym(min(area_series))}~{_ym(max(area_series))}."
+    """INSUFFICIENT_COMMON_MONTHS의 (원인 쪽, 고칠 방법). 원인마다 문장이 다르다(SH-033).
+
+    문장 끝 사실은 내 파일에 없는 달 또는 비교 자료가 있는 기간뿐이고 금액은 넣지 않는다(SH-024).
+    """
+    n = 2 * span
+    if months is None:  # 겹치는 달이 하나도 없음(비교 자료가 아예 없으면 compare가 먼저 NO_AREA_DATA로 끝낸다)
+        return "period", (f"내 매출 기간과 비교 자료 기간이 겹치지 않습니다. 비교 자료가 있는 기간 안의 매출 {n}개월 치를 올립니다. "
+                          f"비교 자료가 있는 기간: {_ym(min(area_series))}~{_ym(max(area_series))}.")
     missing = [_ym(m) for m in months if m not in my_series]
-    if not missing:
-        return base
-    return f"{base} 내 파일에 없는 달: {', '.join(missing)}."
+    if missing:
+        return "owner", (f"내 매출과 비교 데이터가 함께 있는 {n}개월이 필요합니다. 빠진 달의 매출을 채워 다시 올립니다. "
+                         f"내 파일에 없는 달: {', '.join(missing)}.")
+    return "area", f"비교 자료에 빠진 달이 있어 최근 {n}개월을 비교할 수 없습니다. 다른 동네나 업종을 고릅니다."
 
 
 def _window(last, span):
@@ -114,16 +119,18 @@ def compare(my_series, area_series, owner_amount_kind, span=3):
     if span not in SPANS:
         raise ValueError("span은 3, 6, 12 중 하나")
     fix = _fix_text(span)
+    if not area_series:  # 동네·업종 자료 자체가 없음: 사장님 파일 탓이 아니다
+        return _hold(None, [HOLD_NO_AREA_DATA], fix, span)
     common = set(my_series) & set(area_series)
     if not common:
-        return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS],
-                     {**fix, HOLD_INSUFFICIENT_COMMON_MONTHS: _months_fix(span, my_series, area_series)}, span)
+        side, text = _months_fix(span, my_series, area_series)
+        return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS], {**fix, HOLD_INSUFFICIENT_COMMON_MONTHS: text}, span, side)
 
     months, period = _window(max(common), span)
 
     if any(m not in common for m in months):
-        return _hold(period, [HOLD_INSUFFICIENT_COMMON_MONTHS],
-                     {**fix, HOLD_INSUFFICIENT_COMMON_MONTHS: _months_fix(span, my_series, area_series, months)}, span)
+        side, text = _months_fix(span, my_series, area_series, months)
+        return _hold(period, [HOLD_INSUFFICIENT_COMMON_MONTHS], {**fix, HOLD_INSUFFICIENT_COMMON_MONTHS: text}, span, side)
 
     if any(my_series[m] is None or area_series[m] is None for m in months):
         return _hold(period, [HOLD_TOTAL_UNCERTAIN], fix, span)
@@ -163,7 +170,7 @@ def trend(area_series, span=3):
         raise ValueError("span은 3, 6, 12 중 하나")
     fix = _fix_text_trend(span)
     if not area_series:
-        return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS], fix, span)
+        return _hold(None, [HOLD_NO_AREA_DATA], fix, span)
 
     months, period = _window(max(area_series), span)
 
