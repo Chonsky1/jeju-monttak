@@ -11,7 +11,7 @@
   // ── 상태 ──
   let st;
   function reset() {
-    st = { isSample: false, answers: {}, history: [], file: null, unsavedReport: false };
+    st = { isSample: false, sample: null, runId: null, answers: {}, history: [], file: null, unsavedReport: false };
     showChrome(null);
   }
 
@@ -57,6 +57,13 @@
   function post(url, body) {
     return fetch(url, { method: "POST", headers: { "X-CSRFToken": csrfToken() }, body, credentials: "same-origin" });
   }
+  // Agent 주소 호출: 네트워크·JSON 오류는 예외로 던진다(호출하는 쪽이 NETWORK 오류 화면으로)
+  async function api(path, fields) {
+    const fd = new FormData();
+    for (const [k, v] of Object.entries(fields || {})) fd.append(k, v);
+    const res = await post(path, fd);
+    return res.json();
+  }
 
   // ── 1. 시작 ──
   function startScreen() {
@@ -65,8 +72,9 @@
     show("가게의 내일을,\n조금 더 선명하게.",
       el("p", { class: "welcome-description" }, "내 가게 매출과 동네의 흐름을 함께 살펴보세요. 몇 가지 질문으로 비교 기준을 확인하고, 근거가 담긴 한 장의 결과로 정리해 드려요."),
       el("div", { class: "welcome-actions" },
-        btn("샘플로 먼저 해 보기", () => { st.isSample = true; nextStep(); }, "btn-primary"),
-        btn("내 CSV로 검진하기", () => nextStep())),
+        btn("샘플로 먼저 해 보기", () => { st.isSample = true; st.sample = "normal"; startAgent(); }, "btn-primary"),
+        btn("샘플로 보류 상황 보기", () => { st.isSample = true; st.sample = "missing_apr"; startAgent(); }),
+        btn("내 CSV로 검진하기", () => startAgent())),
       el("p", { class: "welcome-preparation" }, "준비물 · 연속 6개월의 월별 매출 CSV"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
@@ -88,29 +96,49 @@
     copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
   }
 
-  // ── 다음 단계 고르기 ──
-  // shortcut: Agent 주소(R13)가 생기면 이 함수가 서버에서 Step을 받아 오게 바꾼다.
-  function nextStep() {
-    const q = M.questions.find((x) => !st.answers[x.question_id] && x.ask_if(st.answers));
-    if (q) return questionScreen(Object.assign({ kind: "question", made_by: M.made_by }, q));
-    const a = st.answers;
-    if (a.q_purpose.value === "trend_only" || a.q_amount_kind.value === "none") return trendScreen();
-    if (!st.file) return uploadScreen();
-    confirmScreen({
-      kind: "confirm", made_by: M.made_by,
-      answers: M.questions.filter((x) => a[x.question_id])
-        .map((x) => ({ question_id: x.question_id, question: x.short, label: a[x.question_id].label })),
-      plan_summary: M.plan_summary[a.q_amount_kind.value],
-      plan_why: M.plan_why[a.q_amount_kind.value],
-    });
+  // ── 서버 Agent 연결 (/api/agent/*) ──
+  async function startAgent() {
+    let data;
+    try {
+      data = await api("/api/agent/start", st.isSample ? { sample: "1" } : {});
+    } catch (e) {
+      return errorScreen("NETWORK");
+    }
+    if (data.error) return errorScreen(data.error.code, data.error.line);
+    st.runId = data.run_id;
+    showStep(data.step);
   }
 
-  // R11 기본안: 고친 질문과 딸린 질문의 답만 지우고 다시 묻는다
-  function fix(questionId) {
+  // 매출 파일이 필요한 흐름인가(동네 흐름만 보기·자료 없음이면 파일 없이 진단)
+  function needsFile() {
+    const a = st.answers;
+    return !((a.q_purpose && a.q_purpose.value === "trend_only") || (a.q_amount_kind && a.q_amount_kind.value === "none"));
+  }
+
+  // 서버가 준 step의 kind에 따라 화면을 고른다
+  function showStep(step) {
+    if (step.kind === "question") return questionScreen(step);
+    if (step.kind === "ready") {
+      if (needsFile() && !st.isSample && !st.file) return uploadScreen(() => confirmScreen(step));
+      return confirmScreen(step);
+    }
+    setStep(null);
+    show("지금은 도와드리기 어려운 고민이에요.", el("p", {}, step.text || ""), btn("처음으로", startScreen, "btn-outline-secondary"));
+  }
+
+  // 고친 질문을 다시 묻는다. 이어서 무엇을 물을지는 서버가 정한다
+  async function fix(questionId) {
     st.prevAnswer = { id: questionId, value: (st.answers[questionId] || {}).value };  // 다시 물을 때 전에 고른 답을 미리 표시
-    for (const id of [questionId, ...(M.dependents[questionId] || [])]) delete st.answers[id];
-    st.history = st.history.filter((id) => st.answers[id]);
-    nextStep();
+    delete st.answers[questionId];
+    st.history = st.history.filter((id) => id !== questionId);
+    let data;
+    try {
+      data = await api("/api/agent/rerun", { run_id: st.runId, kind: "reask", question_id: questionId });
+    } catch (e) {
+      return errorScreen("NETWORK");
+    }
+    if (data.error) return errorScreen(data.error.code, data.error.line);
+    showStep(data.step);
   }
 
   // ── 2. 되물음 (kind=question) ──
@@ -119,11 +147,21 @@
     setStep(0);
     const total = M.questions.filter((x) => x.ask_if(st.answers)).length;
     const done = st.history.length;
-    const answer = (value, label) => {
-      if (step.extra_choice && value === step.extra_choice.value) return agentHold(step.question_id);
+    const meta = M.questions.find((x) => x.question_id === step.question_id) || {};
+    const why = step.why || meta.why;
+    const answer = async (value, label, isOther) => {
       st.answers[step.question_id] = { value, label };
-      st.history.push(step.question_id);
-      nextStep();
+      if (!st.history.includes(step.question_id)) st.history.push(step.question_id);
+      const fields = { run_id: st.runId, question_id: step.question_id };
+      fields[isOther ? "other_text" : "value"] = value;
+      let data;
+      try {
+        data = await api("/api/agent/answer", fields);
+      } catch (e) {
+        return errorScreen("NETWORK");
+      }
+      if (data.error) return errorScreen(data.error.code, data.error.line);
+      showStep(data.step);
     };
     const body = [
       el("div", { class: "progress mb-3", role: "progressbar", "aria-label": "질문 진행",
@@ -131,7 +169,7 @@
         el("div", { class: "progress-bar", style: `width:${Math.round((done / total) * 100)}%` })),
     ];
     body.push(el("p", { class: "question-help", id: "choice-help" },
-      (step.why ? null : step.help) || "가게에 맞는 항목 하나를 고르고 다음으로 넘어가세요."));  // 이유는 '왜 묻나요?' 칸이 맡는다
+      (why ? null : step.help) || "가게에 맞는 항목 하나를 고르고 다음으로 넘어가세요."));  // 이유는 '왜 묻나요?' 칸이 맡는다
     let selected = null;
     const continueBtn = btn("다음", () => {
       if (selected) answer(selected.value, selected.label);
@@ -143,7 +181,9 @@
       const input = el("input", { type: "radio", name: "question-choice", value: choice.value,
         id: "choice-" + index, class: "choice-radio" });
       input.addEventListener("change", () => { selected = choice; continueBtn.disabled = false; });
-      if (st.prevAnswer && st.prevAnswer.id === step.question_id && st.prevAnswer.value === choice.value) {
+      const given = st.answers[step.question_id];
+      if ((given && given.value === choice.value) ||
+          (st.prevAnswer && st.prevAnswer.id === step.question_id && st.prevAnswer.value === choice.value)) {
         input.checked = true; selected = choice; continueBtn.disabled = false;
       }
       choices.append(el("label", { class: "choice-option", for: "choice-" + index }, input,
@@ -155,26 +195,26 @@
       const input = el("input", { class: "form-control", id: "other", maxlength: 30 });
       body.push(el("div", { class: "input-group mt-3" },
         el("label", { class: "input-group-text", for: "other" }, "기타"), input,
-        btn("확인", () => input.value.trim() && answer(input.value.trim(), input.value.trim()), "btn-primary")));
+        btn("확인", () => input.value.trim() && answer(input.value.trim(), input.value.trim(), true), "btn-primary")));
     }
     if (step.extra_choice) {
       body.push(el("div", { class: "choice-alternative" },
         el("span", {}, "맞는 항목이 없나요?"),
-        btn(step.extra_choice.label, () => answer(step.extra_choice.value), "btn-link")));
+        btn(step.extra_choice.label, () => answer(step.extra_choice.value, step.extra_choice.label), "btn-link")));
     }
     body.push(el("div", { class: "question-actions" },
       st.history.length ? btn("이전 질문", () => fix(st.history[st.history.length - 1]), "btn-outline-secondary") : null,
       continueBtn));
     show(step.text, ...body);
     screen.classList.add("question");
-    layoutQuestion(step);
+    layoutQuestion(step, why);
   }
 
   // 질문 화면 세 칸: 왼쪽 진행 단계·처음 안내, 가운데 질문(+왜 묻나요), 오른쪽 내 가게 진단서
-  function layoutQuestion(step) {
+  function layoutQuestion(step, why) {
     const main = el("section", { class: "q-main" });
     while (screen.firstChild) main.append(screen.firstChild);
-    if (step.why) main.querySelector("h2").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, step.why)));
+    if (why) main.querySelector("h2").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, why)));
 
     const asked = M.questions.filter((x) => st.answers[x.question_id] || x.ask_if(st.answers) || x.question_id === step.question_id);
     const qList = el("li", { class: "q-list", "aria-label": "질문 진행" }, ...asked.map((x) =>
@@ -214,16 +254,6 @@
     return svg;
   }
 
-  // 되물음에서 바로 보류로 끝나는 경우("목록에 없어요"·"고르기 어려워요")
-  function agentHold(questionId) {
-    const code = questionId === "q_area" ? "AREA_BOUNDARY_MISMATCH" : "MULTIPLE_BIZ_MAPPING";
-    const fixText = questionId === "q_area"
-      ? "가게가 실제로 속한 지역을 확인해 주세요. 목록에 없다면 다른 동네로 대신 비교할 수 없어요."
-      : "업종을 하나로 정해야 비교할 수 있어요. 가장 가까운 업종을 골라 주세요.";
-    holdScreen({ kind: "hold", made_by: M.made_by, result: null,
-      actions: [{ code, fix: fixText, action: "reask", question_id: questionId }] });
-  }
-
   // ── 3. 파일 올리기 ──
   function uploadScreen(afterPick) {
     const input = el("input", { type: "file", class: "form-control form-control-lg", id: "owner-file", accept: ".csv" });
@@ -233,20 +263,19 @@
       el("label", { class: "form-label", for: "owner-file" }, "CSV 파일 고르기"), input,
       el("ul", { class: "small text-secondary mt-2" },
         el("li", {}, "CSV 파일만 올릴 수 있어요. 엑셀은 \"다른 이름으로 저장 → CSV\"로 바꿔 주세요."),
-        el("li", {}, "필요한 칸: ym(연월, 예: 202104), amount(매출액)"),
-        st.isSample ? el("li", {}, "샘플: backend/data/sample_owner_normal.csv 를 골라 보세요.") : null),
+        el("li", {}, "필요한 칸: ym(연월, 예: 202104), amount(매출액)")),
       msg,
       el("div", { class: "mt-3" }, btn("다음", () => {
         if (!input.files.length) { msg.textContent = "파일을 골라 주세요."; return; }
         st.file = input.files[0];
-        afterPick ? afterPick() : nextStep();
+        afterPick();
       }, "btn-primary btn-lg")));
   }
 
-  // ── 4. 확인 (kind=confirm) ──
+  // ── 4. 확인 (kind=ready) ──
   function confirmScreen(step) {
     showChrome(step.made_by);
-    st.agent = { answers: step.answers, plan_why: step.plan_why, made_by: step.made_by };  // 결과·보고서의 "어떻게 비교했나요?"
+    st.agent = { answers: step.answers, plan_why: step.why, made_by: step.made_by };  // 결과·보고서의 "어떻게 비교했나요?"
     setStep(2);
     show("이렇게 이해했어요.",
       el("div", { class: "mb-4" }, ...step.answers.map((a) => el("div", { class: "answer-row" },
@@ -262,25 +291,25 @@
   async function diagnose() {
     setStep(3);
     show("진단하고 있어요", el("div", { class: "spinner-border", role: "status" }, el("span", { class: "visually-hidden" }, "진단 중")));
-    const fd = new FormData();
-    fd.append("owner_file", st.file);
-    fd.append("area", st.answers.q_area.value);
-    fd.append("biz_cd", st.answers.q_biz.value);
-    fd.append("owner_amount_kind", st.answers.q_amount_kind.value);
+    const fields = { run_id: st.runId };
+    if (st.isSample) fields.sample = st.sample;  // 샘플은 파일 없이 서버가 동봉 샘플로 진단
+    else if (needsFile()) fields.owner_file = st.file;
     let data;
     try {
-      const res = await post("/api/diagnose", fd);
-      data = await res.json();
+      data = await api("/api/agent/run", fields);
     } catch (e) {
       return errorScreen("NETWORK");
     }
+    showResult(data);
+  }
+
+  // run·rerun(reupload) 응답을 결과·보류·오류 화면으로
+  function showResult(data) {
     if (data.error) return errorScreen(data.error.code, data.error.line);
     const r = data.result;
-    if (r.status === "hold") {
-      return holdScreen({ kind: "hold", made_by: M.made_by, result: r,
-        actions: r.hold_reasons.map((h) => Object.assign({ code: h.code, fix: h.fix }, M.rerun[h.code] || { action: "reupload" })) });
-    }
-    resultScreen({ kind: "result", made_by: M.made_by, result: r, sentences: data.sentences || [] });
+    if (r.kind === "result") return resultScreen({ made_by: r.plan_made_by, result: r.comparison, sentences: r.sentences || [] });
+    if (r.kind === "hold") return holdScreen(r);
+    errorScreen(r.error_code);
   }
 
   function evidence(r) {
@@ -360,31 +389,39 @@
 
   // ── 7. 보류 (kind=hold) ──
   const ACTION_LABEL = { reupload: "파일 다시 올리기", reask: "다시 고르기", suggest_trend_only: "동네 흐름만 보기" };
-  function holdScreen(step) {
-    showChrome(step.made_by);
-    setStep(step.result ? 3 : 0);
-    const run = (a) => {
-      if (a.action === "reupload") { st.file = null; return uploadScreen(diagnose); }  // R11: 답은 그대로, 진단부터
-      if (a.action === "reask") return fix(a.question_id);
-      st.answers.q_purpose = { value: "trend_only", label: "우리 동네·업종 흐름만 보고 싶어요" };
-      trendScreen();
+  // 보류 뒤 파일만 다시 보내 진단한다(샘플이면 {sample}, 아니면 {owner_file})
+  async function rerunUpload(fields) {
+    setStep(3);
+    show("진단하고 있어요", el("div", { class: "spinner-border", role: "status" }, el("span", { class: "visually-hidden" }, "진단 중")));
+    let data;
+    try {
+      data = await api("/api/agent/rerun", Object.assign({ run_id: st.runId, kind: "reupload" }, fields));
+    } catch (e) {
+      return errorScreen("NETWORK");
+    }
+    showResult(data);
+  }
+  function holdScreen(r) {
+    showChrome(r.plan_made_by);
+    setStep(3);
+    const run = (g) => {
+      if (g.action === "reupload" && st.isSample) { st.sample = "normal"; return rerunUpload({ sample: "normal" }); }  // 샘플은 고를 파일이 없다: 빠진 달을 채운 샘플로 재진단
+      if (g.action === "reupload") { st.file = null; return uploadScreen(() => rerunUpload({ owner_file: st.file })); }
+      if (g.action === "reask") return fix(g.question_id);
+      fix(g.question_id || "q_purpose");  // suggest_trend_only
     };
+    const label = (g) => g.action === "reupload" && st.isSample ? "빠진 달 채운 샘플로 다시 진단" : ACTION_LABEL[g.action];
+    const guides = r.hold_guide || [];
     show("지금 자료로는 비교하기 어려워요.",
       el("span", { class: "status status-hold" }, "보류"),
-      ...step.actions.map((a) => el("div", { class: "card card-body my-3" },
-        el("p", {}, a.fix),
-        el("div", {}, btn(ACTION_LABEL[a.action] || "다시 하기", () => run(a), "btn-primary")))),
-      step.result ? evidence(step.result) : null);
-  }
-
-  // ── 8. 동네 흐름 (자리만, SH-012 뒤에 채움) ──
-  function trendScreen() {
-    showChrome(M.made_by);
-    setStep(3);
-    show("우리 동네·업종 흐름",
-      el("span", { class: "status status-reference_only" }, "참고용"),
-      el("p", { class: "mt-3" }, "동네 흐름 보기는 준비 중이에요."),
-      btn("처음으로", startScreen, "btn-outline-secondary"));
+      guides.length && typeof r.reruns_left === "number"
+        ? el("p", { class: "small text-secondary" }, `다시 시도할 수 있는 횟수: ${r.reruns_left}번`) : null,
+      ...guides.map((g) => el("div", { class: "card card-body my-3" },
+        el("p", {}, g.text),
+        label(g) ? el("div", {}, btn(label(g), () => run(g), "btn-primary")) : null)),
+      ...(guides.length ? [] : [...(r.sentences || []).map((s) => el("p", { class: "mt-3" }, s)),
+        btn("처음으로", startScreen, "btn-outline-secondary")]),
+      r.comparison ? evidence(r.comparison) : null);
   }
 
   // ── 9. 오류 ──
@@ -401,11 +438,12 @@
     BAD_YM: "연월 칸의 형식이 달라요. 202104처럼 여섯 자리로 적어 주세요.",
     BAD_AMOUNT: "매출액 칸에 숫자가 아닌 값이 있어요.",
     DUPLICATE_MONTH: "같은 달이 두 번 들어 있어요. 한 달에 한 줄만 남겨 주세요.",
+    NOT_YOUR_RUN: "진행 정보가 지워졌어요. 처음부터 다시 해 주세요.",
     NETWORK: "프로그램과 연결이 끊겼어요. 프로그램을 다시 켜 주세요.",
   };
   function errorScreen(code, line) {
     const text = ERROR_TEXT[code] || "문제가 생겼어요. 처음부터 다시 해 주세요.";
-    const canReupload = st.file && !["BAD_CHOICE", "AREA_DATA_NOT_READY", "NETWORK"].includes(code);
+    const canReupload = st.file && !["BAD_CHOICE", "AREA_DATA_NOT_READY", "NOT_YOUR_RUN", "NETWORK"].includes(code);
     setStep(null);
     show("진행할 수 없어요",
       el("p", { role: "alert" }, text),
