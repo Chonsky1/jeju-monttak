@@ -21,6 +21,10 @@ TREND = {**FULL, "q_purpose": "trend_only"}
 
 class AgentApiTest(TestCase):
     def setUp(self):
+        # 내 PC의 .env에 진짜 키가 있어도 테스트가 외부 AI를 부르지 않게 한다
+        patcher = mock.patch.dict(os.environ, {"EXTERNAL_AI_API_KEY": ""})
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self.runs_dir = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.runs_dir, ignore_errors=True)
         override = override_settings(RUNS_DIR=self.runs_dir)

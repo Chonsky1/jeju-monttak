@@ -17,6 +17,26 @@ RUNS_DIR = RUNTIME_DIR / "runs"  # 실행 ID별 임시 폴더 (D11)
 RUNTIME_DIR.mkdir(exist_ok=True)
 
 
+ENV_PREFIX = "EXTERNAL_AI_"  # .env에서 이 이름으로 시작하는 줄만 읽는다(JEJU_DEV=1 같은 안전 설정을 파일이 바꾸지 못하게)
+
+
+def load_env_file(path, environ):
+    """.env의 EXTERNAL_AI_* 줄을 환경변수로 옮긴다. 이미 있는 값이 우선이고, 파일이 없거나 깨져도 조용히 넘어간다.
+    값은 어디에도 출력하지 않는다. shortcut: 줄 끝 주석(`값 # 설명`)은 못 알아본다, 필요하면 그때 추가.
+    """
+    try:
+        text = Path(path).read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeDecodeError):
+        return
+    for line in text.splitlines():
+        name, sep, value = line.partition("=")
+        if sep and name.strip().startswith(ENV_PREFIX):
+            environ.setdefault(name.strip(), value.strip().strip("\"'"))
+
+
+load_env_file(BASE_DIR / ".env", os.environ)
+
+
 def _load_secret_key():
     """비밀키는 레포에 넣지 않는다. 환경변수 → runtime/secret_key.txt → 처음이면 새로 만든다."""
     key = os.environ.get("JEJU_SECRET_KEY")
