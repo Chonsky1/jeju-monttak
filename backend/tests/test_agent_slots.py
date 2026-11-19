@@ -74,7 +74,7 @@ class ClarifyTest(unittest.TestCase):
         self.assertEqual(step.extra_choice, {"label": "목록에 없어요", "value": "not_listed"})
         s, step = S.answer(s, "q_area", self.cfg, value="not_listed")
         self.assertEqual(s.slot_state["area"], slots.HOLD)
-        self.assertEqual(step.question_id, "q_biz")
+        self.assertEqual((step.kind, step.hold_now), ("ready", True))  # SH-023
 
     def test_area_label_has_city(self):
         _, step = S.start("sales_drop", config())

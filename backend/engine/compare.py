@@ -75,6 +75,22 @@ def _hold(period, codes, fix_text=FIX_TEXT):
     )
 
 
+def _ym(ym):
+    return f"{ym[:4]}-{ym[4:]}"
+
+
+def _months_fix(my_series, area_series, months=None):
+    """INSUFFICIENT_COMMON_MONTHS 문장 끝에 붙일 사실: 내 파일에 없는 달, 또는 비교 자료가 있는 기간. 금액은 넣지 않는다(SH-024)."""
+    if months is None:  # 겹치는 달이 하나도 없음
+        if not area_series:
+            return FIX_TEXT[HOLD_INSUFFICIENT_COMMON_MONTHS]
+        return f"{FIX_TEXT[HOLD_INSUFFICIENT_COMMON_MONTHS]} 비교 자료가 있는 기간: {_ym(min(area_series))}~{_ym(max(area_series))}."
+    missing = [_ym(m) for m in months if m not in my_series]
+    if not missing:
+        return FIX_TEXT[HOLD_INSUFFICIENT_COMMON_MONTHS]
+    return f"{FIX_TEXT[HOLD_INSUFFICIENT_COMMON_MONTHS]} 내 파일에 없는 달: {', '.join(missing)}."
+
+
 def _window(last):
     """last를 끝으로 하는 연속 6개월과 그 기간(Period)."""
     months = [_shift_month(last, d) for d in range(-(WINDOW_MONTHS - 1), 1)]
@@ -92,12 +108,14 @@ def compare(my_series, area_series, owner_amount_kind):
 
     common = set(my_series) & set(area_series)
     if not common:
-        return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS])
+        return _hold(None, [HOLD_INSUFFICIENT_COMMON_MONTHS],
+                     {**FIX_TEXT, HOLD_INSUFFICIENT_COMMON_MONTHS: _months_fix(my_series, area_series)})
 
     months, period = _window(max(common))
 
     if any(m not in common for m in months):
-        return _hold(period, [HOLD_INSUFFICIENT_COMMON_MONTHS])
+        return _hold(period, [HOLD_INSUFFICIENT_COMMON_MONTHS],
+                     {**FIX_TEXT, HOLD_INSUFFICIENT_COMMON_MONTHS: _months_fix(my_series, area_series, months)})
 
     if any(my_series[m] is None or area_series[m] is None for m in months):
         return _hold(period, [HOLD_TOTAL_UNCERTAIN])

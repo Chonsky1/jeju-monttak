@@ -140,6 +140,7 @@
   function showStep(step) {
     if (step.kind === "question" || step.kind === "confirm") return questionScreen(step);  // confirm: 업종 '기타' 확인 질문
     if (step.kind === "ready") {
+      if (step.hold_now) return holdNow(step);  // 보류가 이미 정해졌으면 파일 없이 바로 안내
       if (needsFile() && !st.isSample && !st.file) return uploadScreen(() => confirmScreen(step));
       return confirmScreen(step);
     }
@@ -321,6 +322,20 @@
       btn("진단 시작", diagnose, "btn-primary btn-lg"));
   }
 
+  // 보류가 정해진 답을 고른 즉시: 확인 화면·파일 올리기 없이 바로 보류 안내를 받는다(SH-023)
+  async function holdNow(step) {
+    st.agent = { answers: step.answers, plan_why: step.why, made_by: step.made_by };
+    setStep(3);
+    show("진단하고 있어요", el("div", { class: "spinner-border", role: "status" }, el("span", { class: "visually-hidden" }, "진단 중")));
+    let data;
+    try {
+      data = await api("/api/agent/run", { run_id: st.runId });
+    } catch (e) {
+      return errorScreen("NETWORK");
+    }
+    showResult(data);
+  }
+
   // ── 5. 진단 ──
   async function diagnose() {
     setStep(3);
@@ -343,7 +358,7 @@
     const r = data.result;
     if (r.kind === "result") return resultScreen({ made_by: r.plan_made_by, result: r.comparison, sentences: r.sentences || [] });
     if (r.kind === "hold") return holdScreen(r);
-    errorScreen(r.error_code);
+    errorScreen(r.error_code, r.error_line);
   }
 
   function evidence(r) {
@@ -494,7 +509,7 @@
     BAD_CHOICE: "고른 답에 문제가 있어요. 처음부터 다시 해 주세요.",
     AREA_DATA_NOT_READY: "이 동네·업종은 아직 비교 자료가 준비되지 않았어요.",
     ENCODING_UNKNOWN: "파일 글자를 읽지 못했어요. 엑셀에서 \"CSV UTF-8\"로 다시 저장해 주세요.",
-    HEADER_MISMATCH: "필요한 칸(ym, amount)이 없어요. 첫 줄 칸 이름을 확인해 주세요.",
+    HEADER_MISMATCH: "첫 줄의 칸 이름이 맞지 않아요. 첫 줄은 ym(연월),amount(매출액) 이어야 해요.",
     EMPTY_FILE: "파일에 매출 내용이 없어요.",
     BAD_YM: "연월 칸의 형식이 달라요. 202104처럼 여섯 자리로 적어 주세요.",
     BAD_AMOUNT: "매출액 칸에 숫자가 아닌 값이 있어요.",

@@ -52,6 +52,7 @@ class Step:
     plan_summary: object = None  # ready: [str]
     why: object = None  # ready: str
     answers: object = None  # ready: [{question_id, question, label}]
+    hold_now: bool = False  # ready: 보류가 이미 정해져 파일 올리기 없이 바로 run을 부른다(SH-023)
 
     def to_dict(self):
         return asdict(self)
@@ -67,6 +68,7 @@ class AgentResult:
     hold_guide: list = field(default_factory=list)  # [{code, action, text, question_id}]
     card_offer: bool = False
     error_code: object = None
+    error_line: object = None  # 파일 오류가 난 줄 번호(EngineError.line). 없으면 None
     reruns_left: object = None  # 보류 뒤 남은 재판정 횟수(B5). 0인 보류는 최종 보류이고 hold_guide가 비어 있다
     trace: list = field(default_factory=list)
 
@@ -100,8 +102,34 @@ def _answers(session):
     return out
 
 
+# 보류가 이미 정해졌을 때 쓰는 계획. 슬롯이 비어 있어 결정표를 못 타도 run()이 보류 안내를 낸다(SH-023)
+HOLD_PLAN = {
+    "plan_id": "hold_now",
+    "made_by": "rule",
+    "steps": [{"tool": "check_answers"}],
+    "why": "고른 답만으로 지금은 같은 기준으로 비교하기 어려워요. 파일 없이 바로 안내해 드릴게요.",
+}
+
+
+def _hold_now(session):
+    return bool(session.hold_codes) or session.slots.get("changes") in run_mod.CHANGE_HOLD
+
+
 def _next(session, config):
-    """다음 질문 Step, 또는 다 찼으면 계획을 고른 뒤 ready Step."""
+    """다음 질문 Step, 또는 다 찼으면 계획을 고른 뒤 ready Step. 보류가 정해졌으면 질문 없이 바로 ready(hold_now)."""
+    if _hold_now(session):
+        session.current = None
+        session.plan = dict(HOLD_PLAN)
+        trace.add(session, "plan", plan_id="hold_now", made_by="rule", validated=True)
+        return Step(
+            kind="ready",
+            text="이렇게 이해했어요.",
+            made_by="rule",
+            plan_summary=[plan_mod.STEP_TEXT["check_answers"]],
+            why=HOLD_PLAN["why"],
+            answers=_answers(session),
+            hold_now=True,
+        )
     step = clarify.next_question(session, config) if not _all_answered(session) else None
     if step is not None:
         return step

@@ -71,7 +71,11 @@ def next_question(session, config):
         if answer.get("next_question_id") in cands:
             chosen, text, made_by = answer["next_question_id"], qs[answer["next_question_id"]]["text"], "llm"
             if report_text.safe_text(answer.get("text"), TEXT_MAX):
-                text = answer["text"].strip()
+                keywords = qs[chosen].get("text_keywords")
+                if keywords and not any(k in answer["text"] for k in keywords):
+                    trace.add(session, "clarify", question_id=chosen, made_by="rule", fallback=True, violations=["off_topic"])  # 질문 핵심어가 없는 문장은 고정 문구로
+                else:
+                    text = answer["text"].strip()
         else:
             trace.add(session, "clarify", made_by="rule", fallback=True, violations=["not_in_candidates"])
 

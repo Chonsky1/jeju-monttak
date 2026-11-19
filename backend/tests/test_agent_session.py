@@ -71,9 +71,7 @@ class FlowTest(unittest.TestCase):
         cfg = self.cfg
         s, step = S.start("sales_drop", cfg)
         s, step = S.answer(s, "q_area", cfg, value="not_listed")
-        while step.kind == "question":
-            s, step = S.answer(s, step.question_id, cfg, value={
-                "q_biz": "S00000", "q_purpose": "area_vs_me", "q_amount_kind": "card", "q_changes": "none"}[step.question_id])
+        self.assertEqual((step.kind, step.hold_now), ("ready", True))  # SH-023: 남은 질문 없이 바로 보류 안내
         self.assertIn({"question_id": "q_area", "question": "가게가 어느 동네에 있나요?", "label": "목록에 없어요"},
                       step.answers)
         r = S.run(s, OWNER_NORMAL, AREA, True, cfg)
@@ -82,7 +80,10 @@ class FlowTest(unittest.TestCase):
         s, step = S.rerun(s, {"kind": "reask", "question_id": "q_area"}, cfg)
         self.assertEqual(step.question_id, "q_area")
         s, step = S.answer(s, "q_area", cfg, value="샘플동")
-        self.assertEqual(step.kind, "ready")
+        while step.kind == "question":
+            s, step = S.answer(s, step.question_id, cfg, value={
+                "q_biz": "S00000", "q_purpose": "area_vs_me", "q_amount_kind": "card", "q_changes": "none"}[step.question_id])
+        self.assertEqual((step.kind, step.hold_now), ("ready", False))
         self.assertEqual(S.run(s, OWNER_NORMAL, AREA, True, cfg).kind, "result")
 
     def test_reask_clears_dependents(self):

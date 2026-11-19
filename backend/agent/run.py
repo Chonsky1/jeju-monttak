@@ -139,7 +139,7 @@ def execute(plan, session, owner_csv_path, area_csv_path, is_sample):
         )
     except EngineError as exc:
         trace.add(session, "tool", tool="diagnose", status="error", codes=[exc.code])
-        return _result("error", plan, session, error_code=exc.code)
+        return _result("error", plan, session, error_code=exc.code, error_line=exc.line)
     trace.add(session, "tool", tool="diagnose", status=result.status)
 
     if result.status == STATUS_HOLD:
