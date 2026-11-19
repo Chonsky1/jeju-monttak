@@ -36,8 +36,8 @@
   function show(title, ...body) {
     screen.classList.remove("welcome", "question");
     st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
-    screen.replaceChildren(el("h2", { id: "screen-title", tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
-    screen.querySelector("h2").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
+    screen.replaceChildren(el("h1", { id: "screen-title", tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
+    screen.querySelector("h1").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
   }
   // 단계 표시줄: 0 질문, 1 파일, 2 확인, 3 결과. null이면 숨김(시작·오류)
   function setStep(n) {
@@ -94,7 +94,7 @@
     const tpl = document.getElementById("island-art");
     if (tpl) art.append(tpl.content.cloneNode(true));
     screen.append(copy, art);
-    copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
+    copy.querySelector("h1").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
   }
   // FE-017: 샘플 안내 화면. 시작 화면에서만 들어오므로 상태 초기화는 startScreen()이 이미 했다
   function sampleScreen() {
@@ -274,9 +274,9 @@
   function layoutQuestion(step, why) {
     const main = el("section", { class: "q-main" });
     while (screen.firstChild) main.append(screen.firstChild);
-    if (why) main.querySelector("h2").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, why)));
+    if (why) main.querySelector("h1").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, why)));
     if (st.retryNotice) {  // 같은 질문이 다시 온 안내: 제목 바로 아래, '왜 묻나요?' 위
-      main.querySelector("h2").after(el("p", { class: "alert alert-warning py-2", role: "status" }, st.retryNotice));
+      main.querySelector("h1").after(el("p", { class: "alert alert-warning py-2", role: "status" }, st.retryNotice));
       st.retryNotice = null;
     }
 
@@ -304,7 +304,7 @@
       el("p", { class: "note" }, "숫자는 매출 파일을 올리고 진단을 시작하면 채워져요."));
 
     screen.append(rail, main, preview);
-    main.querySelector("h2").focus();
+    main.querySelector("h1").focus();
   }
 
   // 섬 그림(index.html template) 속 몬딱가게 도장만 떼어 작은 그림으로
