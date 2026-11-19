@@ -325,7 +325,6 @@
     setStep(1);
     show("매출 파일을 올려 주세요.",
       el("label", { class: "form-label", for: "owner-file" }, "CSV 파일 고르기"), input,
-      el("p", { class: "upload-tip" }, "엑셀 파일은 \"다른 이름으로 저장\" → 파일 형식 \"CSV UTF-8\"로 저장한 뒤 올려 주세요."),
       el("figure", { class: "upload-example" },
         el("figcaption", {}, "파일은 이렇게 생겨야 해요 (첫 줄은 칸 이름 그대로)"),
         el("table", {},
@@ -443,7 +442,7 @@
     saveBtn.addEventListener("click", async () => {
       try {
         await window.REPORT.save({ result: r, sentences: step.sentences, isSample: st.isSample,
-          areaLabel: st.answers.q_area.label, bizLabel: st.answers.q_biz.label, agentLines: agentLines(st.agent) });
+          areaLabel: (st.answers.q_area || {}).label || "샘플동", bizLabel: (st.answers.q_biz || {}).label || "샘플업종", agentLines: agentLines(st.agent) });
         st.unsavedReport = false;
         // F7 규칙 6 안 1(팀 확인 필요): 저장한 png는 프로그램이 지울 수 없어 안내한다
         note.textContent = "보고서를 다운로드 폴더에 저장했어요. 센터 밖으로 가져가려면 반출 신청이 필요해요. 다 쓰신 뒤에는 파일을 지워 주세요.";

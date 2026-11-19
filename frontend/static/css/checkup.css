@@ -25,6 +25,7 @@ a { text-underline-offset:4px; }
 .brand { display:flex; align-items:center; gap:24px; }
 .brand-logo { display:block; height:46px; width:auto; }
 .stamp-name { font-family:var(--font-head); font-weight:700; }
+.stamp-tag { font-family:var(--font-body); }
 .brand-caption { font-size:15px; color:var(--ink-soft); padding-left:24px; border-left:1px solid var(--line); }
 #sample-badge { font-size:15px!important; font-weight:600; background:var(--ref-bg)!important; color:var(--ref-ink)!important; padding:8px 12px; }
 #ai-notice { font-size:15px; color:var(--ink-soft)!important; }
@@ -70,6 +71,7 @@ main.container { flex:1; padding-top:36px!important; padding-bottom:40px!importa
 .welcome-art { position:relative; min-height:420px; background:color-mix(in srgb,var(--sea) 22%,var(--sand)); }
 .welcome-art .island { position:absolute; inset:0; width:100%; height:100%; }
 .island .stamp-name { font-family:var(--font-head); font-weight:700; }
+.island .stamp-tag { font-family:var(--font-body); }
 
 /* ── 단계 표시줄 ── */
 .steps { max-width:820px; margin:0 auto 20px; padding:0; display:flex; gap:12px; list-style:none; counter-reset:step; }
@@ -239,9 +241,7 @@ body>header, body>main, body>footer { position:relative; z-index:1; }
 @media(prefers-reduced-motion:reduce) { .btn,.choice-option { transition:none; } }
 
 /* ── 디자이너 다듬기(20261120-3): 그림 선은 손그림처럼, 겹치는 경계는 부드럽게 ── */
-/* 그림 선: 약한 흔들림 필터(index.html #hand)와 둥근 선 끝. 그림에만 쓴다 */
-.island, .deco-corner, .deco-sky { filter:url(#hand); }
-.brand-logo { filter:url(#hand-s); }
+/* 그림 선: 둥근 선 끝 */
 .island *, .deco-corner *, .brand-logo * { stroke-linecap:round; stroke-linejoin:round; }
 /* 하늘·모서리 가지는 화면과 만나는 쪽으로 서서히 사라지게 해서 잘린 선이 안 보이게 한다 */
 .deco-sky { -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 96%); mask-image:linear-gradient(to bottom,#000 50%,transparent 96%); }
