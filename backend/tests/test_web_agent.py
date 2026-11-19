@@ -105,7 +105,7 @@ class AgentApiTest(TestCase):
         self.assertTrue(result["hold_guide"])
 
     def test_hold_now_runs_without_file(self):
-        """SH-023: 보류가 되는 답을 고르면 바로 ready(hold_now)이고 run은 파일 없이 200 보류."""
+        """보류가 되는 답을 고르면 바로 ready(hold_now)이고 run은 파일 없이 200 보류."""
         for qid, value, code in (("q_changes", "opened", "STATUS_OR_CHANNEL_CHANGE"),):  # 동네 보류는 샘플에서 못 고름(FIX2)
             run_id, step = self.ask_all({**FULL, qid: value})
             self.assertEqual((step["kind"], step["hold_now"]), ("ready", True))
@@ -120,7 +120,7 @@ class AgentApiTest(TestCase):
         self.assertFalse(step["hold_now"])
 
     def test_duplicate_month_error_has_line(self):
-        """SH-024: 같은 달이 두 줄이면 오류 코드와 줄 번호가 결과에 담긴다."""
+        """같은 달이 두 줄이면 오류 코드와 줄 번호가 결과에 담긴다."""
         from django.core.files.uploadedfile import SimpleUploadedFile
         run_id, _ = self.ask_all(FULL)
         csv = "ym,amount\n202101,100\n202102,100\n202102,200\n".encode("utf-8")

@@ -1,6 +1,6 @@
 """G7. 계획 실행: check_answers → diagnose → 갈래.
 
-- check_answers가 보류 사유를 내면 diagnose()를 부르지 않는다(SH-012 ①). 그 보류도 엔진과 같은
+- check_answers가 보류 사유를 내면 diagnose()를 부르지 않는다. 그 보류도 엔진과 같은
   ComparisonResult(status=hold)로 만들고 export_check()를 거친다(R01, A 조건).
 - diagnose() 인자는 계획 args가 아니라 세션 슬롯에서 코드가 정한다. 외부 AI가 고른 계획이 인자를 바꿀 수 없다.
 - 갈래 선택은 코드가 한다. 엔진 결과·보류 사유·오류는 외부 AI로 가지 않는다(이 모듈은 llm을 import하지 않는다).
@@ -41,7 +41,7 @@ def explain_hold(result, trend=False, offered=(), area_and_biz=True):
     """hold_reasons마다 사장님이 할 일 1개 {code, action, text, question_id} (데이터 보강 B4 일부).
 
     supplement.json의 후보 순서에서 지금 쓸 수 있는 첫 후보를 고른다(사유당 1개, 화면 모양 유지).
-    빠진 쪽은 엔진이 준 reason.side(owner·period·area, SH-033)를 쓰고, 없으면 missing_side.default(unknown) 순서.
+    빠진 쪽은 엔진이 준 reason.side를 쓰고, 없으면 missing_side.default(unknown) 순서.
     고른 동작이 기존 기본 동작(questions.json rerun)과 같고 engine fix가 있으면 그 문장을 쓴다.
     쓸 수 있는 후보가 없는 사유는 안내를 내지 않는다. 안내가 하나도 없으면 session.run()이 최종 보류로 끝낸다.
     trend=True(동네 흐름만): 다시 올릴 파일이 없으므로 동네를 다시 고르게 한다(engine fix도 "다른 동네나 업종").
@@ -88,14 +88,14 @@ def _finish_hold(result, plan, session, trend=False):
 
 
 def _card_offer(result, session):
-    # name은 화면용 이름이라 코드 필드 source로 본다(SH-014). source가 없으면 저장 제안 안 함
+    # name은 화면용 이름이라 코드 필드 source로 본다. source가 없으면 저장 제안 안 함
     offer = bool(result.sources) and all(s.get("source") in SOURCE_PUBLIC for s in result.sources)
     trace.add(session, "tool", tool="offer_card", skipped_reason=None if offer else "not_public_source")
     return offer
 
 
 def _execute_trend(plan, session, area_csv_path, is_sample):
-    """area_trend 계획: 사장님 자료 없이 동네·업종 흐름만(SH-012 ④, A의 area_trend)."""
+    """area_trend 계획: 사장님 자료 없이 동네·업종 흐름만."""
     try:
         result = area_trend(
             area_csv_path, session.slots["area"], session.slots["biz_cd"],

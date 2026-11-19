@@ -1,5 +1,5 @@
 ﻿<#
-  제출용 묶음 만들기 (설계_기능명세.md F9). 개발 PC에서만 실행한다. 센터 PC에서는 pip을 쓰지 않는다.
+  제출용 묶음 만들기. 개발 PC에서만 실행한다. 센터 PC에서는 pip을 쓰지 않는다.
 
   사용법 (레포 루트에서):
     powershell -ExecutionPolicy Bypass -File package\make_package.ps1 -PythonZip <python-3.12.9-embed-amd64.zip 경로> [-DataDir <공개 데이터 폴더>] [-Zip]
@@ -68,7 +68,7 @@ Copy-Item (Join-Path $PSScriptRoot "install.bat"), (Join-Path $PSScriptRoot "run
 
 Write-Host "[6/6] 확장 모듈·실행 파일 검사 (site-packages)"
 $bad = Get-ChildItem (Join-Path $Out "python\site-packages") -Recurse -Include *.pyd, *.dll, *.exe
-if ($bad) { throw "site-packages에 확장 모듈·실행 파일이 있습니다(SH-010): $($bad.Name -join ', ')" }
+if ($bad) { throw "site-packages에 확장 모듈·실행 파일이 있습니다: $($bad.Name -join ', ')" }
 
 if ($Zip) {
     $zipPath = "$Out.zip"

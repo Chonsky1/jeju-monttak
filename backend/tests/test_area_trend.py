@@ -1,4 +1,4 @@
-"""area_trend()·trend() 테스트 (SH-012④, R03). 사장님 자료 없이 동네·업종 흐름만.
+"""area_trend()·trend() 테스트. 사장님 자료 없이 동네·업종 흐름만.
 
 샘플 지역 파일(backend/data/sample_area_series.csv, 단위 원):
 202012~202102 = 400M·380M·420M (합 1,200M), 202103~202105 = 410M·390M·460M (합 1,260M)
@@ -83,7 +83,7 @@ class AreaTrendPipelineTest(unittest.TestCase):
         self.assertEqual(data["limits"][0], LIMIT_SAMPLE)
         self.assertIn(LIMIT_TREND_ONLY, data["limits"])
         self.assertEqual(data["sources"], [{"name": "샘플 동네 데이터", "source": "sample",
-                                            "period": "202010~202105", "unit": "원"}])  # SH-014
+                                            "period": "202010~202105", "unit": "원"}])
         self.assertTrue(data["export_check"]["passed"])
 
     def test_same_area_pct_as_diagnose(self):

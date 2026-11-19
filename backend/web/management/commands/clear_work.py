@@ -1,6 +1,6 @@
 """python manage.py clear_work — 지난 실행의 작업 데이터를 지운다.
 
-run.bat이 서버를 켜기 직전에 부른다(docs/00 16-3 "시작할 때 이전 실행의 임시 데이터를 먼저 지운다").
+run.bat이 서버를 켜기 직전에 부른다.
 화면에는 지운 개수만 찍는다. 파일 이름·내용은 찍지 않는다.
 """
 from django.core.management.base import BaseCommand

@@ -1,9 +1,8 @@
-"""E5. 비교·보류 판정 (docs/04 비교 규칙). compare(): 내 가게 vs 동네, trend(): 동네 흐름만.
+"""E5. 비교·보류 판정. compare(): 내 가게 vs 동네, trend(): 동네 흐름만.
 
 - 공통 월 중 가장 최근 달을 끝으로 하는 연속 2·span개월을 쓴다(span은 3·6·12, 사장님이 고름).
   앞 span개월 = 직전, 뒤 span개월 = 최근.
-- 그 기간에 빠진 달이 있으면 더 이전 기간으로 물러나지 않고 보류한다
-  (docs/02 예시대로. "연속이 아닐 때 처리"는 팀 확인 필요, docs/04 §5).
+- 그 기간에 빠진 달이 있으면 더 이전 기간으로 물러나지 않고 보류한다.
 - 증감률은 span개월 합끼리 비교한다. 월별 증감률 평균은 쓰지 않는다(규칙 4).
 - 결측을 0으로 바꾸지 않는다(규칙 7).
 """
@@ -32,7 +31,7 @@ PCT_STEP = Decimal("0.1")
 AMOUNT_KIND_CARD = "card"
 AMOUNT_KIND_TOTAL = "total"
 
-# 고칠 방법 초안 (docs/04 §3). 사용자 문구는 C가 다듬는다.
+# 보류마다 사장님께 보일 고칠 방법
 def _fix_text(span):
     return {
         HOLD_INSUFFICIENT_COMMON_MONTHS: f"내 매출과 비교 데이터가 함께 있는 {2 * span}개월이 필요합니다. "
@@ -86,9 +85,9 @@ def _ym(ym):
 
 
 def _months_fix(span, my_series, area_series, months=None):
-    """INSUFFICIENT_COMMON_MONTHS의 (원인 쪽, 고칠 방법). 원인마다 문장이 다르다(SH-033).
+    """INSUFFICIENT_COMMON_MONTHS의 (원인 쪽, 고칠 방법). 원인마다 문장이 다르다.
 
-    문장 끝 사실은 내 파일에 없는 달 또는 비교 자료가 있는 기간뿐이고 금액은 넣지 않는다(SH-024).
+    문장 끝 사실은 내 파일에 없는 달 또는 비교 자료가 있는 기간뿐이고 금액은 넣지 않는다.
     """
     n = 2 * span
     if months is None:  # 겹치는 달이 하나도 없음(비교 자료가 아예 없으면 compare가 먼저 NO_AREA_DATA로 끝낸다)

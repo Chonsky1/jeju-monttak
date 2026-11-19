@@ -71,7 +71,7 @@ class FlowTest(unittest.TestCase):
         cfg = self.cfg
         s, step = start_asking("sales_drop", cfg)
         s, step = S.answer(s, "q_area", cfg, value="not_listed")
-        self.assertEqual((step.kind, step.hold_now), ("ready", True))  # SH-023: 남은 질문 없이 바로 보류 안내
+        self.assertEqual((step.kind, step.hold_now), ("ready", True))  # 남은 질문 없이 바로 보류 안내
         self.assertIn({"question_id": "q_area", "question": "가게가 어느 동네에 있나요?", "label": "목록에 없어요"},
                       step.answers)
         r = S.run(s, OWNER_NORMAL, AREA, True, cfg)

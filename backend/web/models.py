@@ -1,4 +1,4 @@
-"""DB 모델. 모델·마이그레이션은 backend/web/ 담당(A)만 만든다(SH-009).
+"""DB 모델. 모델·마이그레이션은 이 앱에만 둔다.
 
 사장님 매출·센터 데이터는 DB에 넣지 않는다. 여기엔 운영자 설정만 있다.
 """
@@ -6,7 +6,7 @@ from django.db import models
 
 
 class AppSetting(models.Model):
-    """운영자 설정. 줄은 항상 하나(pk=1). admin에서 운영자만 바꾼다(D7·D8, SH-008).
+    """운영자 설정. 줄은 항상 하나(pk=1). admin에서 운영자만 바꾼다.
 
     agent·cards는 Django를 import하지 않으므로 이 값을 직접 읽지 않는다.
     views가 AppSetting.load()로 읽어 함수 인자로 넘긴다.

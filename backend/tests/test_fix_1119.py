@@ -50,7 +50,7 @@ class HubLimitTest(unittest.TestCase):
 
 
 class OffTopicTextTest(unittest.TestCase):
-    """SH-022: AI가 다듬은 질문 문장에 그 질문의 핵심어가 없으면 고정 문구로 바꾼다."""
+    """AI가 다듬은 질문 문장에 그 질문의 핵심어가 없으면 고정 문구로 바꾼다."""
 
     def _step(self, text):
         # q_amount_kind까지 답한 뒤 AI가 q_amount_kind 문장을 주는 경우
@@ -74,7 +74,7 @@ class OffTopicTextTest(unittest.TestCase):
 
 
 class HoldNowTest(unittest.TestCase):
-    """SH-023: 보류가 정해지는 답을 고르면 질문 없이 바로 ready(hold_now), 파일 없이 run이 보류를 낸다."""
+    """보류가 정해지는 답을 고르면 질문 없이 바로 ready(hold_now), 파일 없이 run이 보류를 낸다."""
 
     def test_not_listed_area(self):
         cfg = config()
@@ -97,7 +97,7 @@ class HoldNowTest(unittest.TestCase):
 
 
 class MonthFactsTest(unittest.TestCase):
-    """SH-024: 보류 문구에 내 파일의 빠진 달, 비교 자료 기간(금액 없음)."""
+    """보류 문구에 내 파일의 빠진 달, 비교 자료 기간(금액 없음)."""
 
     def _hold(self, rows):
         d = Path(tempfile.mkdtemp())
@@ -119,4 +119,4 @@ class MonthFactsTest(unittest.TestCase):
 
     def test_trend_fix_has_no_month_facts(self):
         from backend.engine.compare import _fix_text_trend, trend
-        self.assertEqual(trend({}).hold_reasons[0].fix, _fix_text_trend(3)["NO_AREA_DATA"])  # 자료가 아예 없으면 SH-033
+        self.assertEqual(trend({}).hold_reasons[0].fix, _fix_text_trend(3)["NO_AREA_DATA"])  # 자료가 아예 없으면

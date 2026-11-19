@@ -17,11 +17,11 @@ AREA_COLUMNS = ("ym", "area", "biz_cd", "amount", "source")
 
 LIMIT_SAMPLE = "샘플 기능 검증 데이터입니다."
 
-# 출처 코드(지역 파일 source 열) → 화면에 보일 이름. 화면은 sources[].name을 그대로 보여 준다(docs/02 §2).
+# 출처 코드(지역 파일 source 열) → 화면에 보일 이름. 화면은 sources[].name을 그대로 보여 준다.
 SOURCE_LABELS = {
     "sample": "샘플 동네 데이터",
     "hub_mashup": "제주데이터허브 매쉬업",
-    "bc_card": "제주관광빅데이터플랫폼 「제주 권역별 카드 소비」",  # 11/19 C 결정(SH-019)
+    "bc_card": "제주관광빅데이터플랫폼 「제주 권역별 카드 소비」",
 }
 
 
@@ -72,7 +72,7 @@ def diagnose(owner_csv_path, area_csv_path, area, biz_cd, owner_amount_kind, *, 
 
     owner_amount_kind: 'card'(카드 매출) 또는 'total'(총매출). agent가 되물음으로 받는다.
     span: 비교 기간(3·6·12개월). 최근 span개월 합 vs 그 전 span개월 합.
-    is_sample: 샘플 데이터면 True. 결과 limits에 "샘플 기능 검증"을 붙인다(AGENTS.md 4절).
+    is_sample: 샘플 데이터면 True. 결과 limits에 "샘플 기능 검증"을 붙인다.
     입력 파일이 이상하면 errors.EngineError를 낸다.
     """
     owner_rows = read_csv_rows(owner_csv_path, OWNER_COLUMNS)
