@@ -35,7 +35,8 @@ class DictionaryTest(unittest.TestCase):
 
     def test_biz_all_bc_mapped_with_group(self):
         bm = json.loads((ENGINE / "biz_map.json").read_text(encoding="utf-8"))
-        want = {b["biz_cd"] for b in bm["biz"] if b.get("bc_cd")}
+        high_price = {"G47130", "I55111", "I55113", "R91121", "R91249"}  # 고가 업종은 목록에서 뺐다(11/20 사용자 결정)
+        want = {b["biz_cd"] for b in bm["biz"] if b.get("bc_cd")} - high_price
         choices = slots.choices_for("q_biz", False)
         self.assertEqual({c["value"] for c in choices}, want)
         self.assertTrue(all(c["group"] in BC_GROUPS for c in choices))

@@ -6,17 +6,12 @@
   <title>몬딱가게</title>
   <!-- 외부 URL·CDN 금지: 모든 파일은 frontend/static/ -->
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261120-4">
+  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261120-8">
 </head>
 <body>
-  <!-- 손그림 느낌: 균일한 선·완벽한 원을 아주 약하게 흔드는 필터(그림에만 CSS로 적용, 버튼·입력칸에는 쓰지 않음) -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-    <filter id="hand" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
-    <filter id="hand-s" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter>
-  </defs></svg>
   <header class="topbar border-bottom">
     <div class="container d-flex align-items-center gap-2 py-2">
-      <div class="brand me-auto"><h1 class="m-0"><svg viewBox="0 0 196 56" class="brand-logo" role="img" aria-label="몬딱가게 로고"><defs><clipPath id="brand-clip"><circle cx="26" cy="32" r="20"/></clipPath></defs><circle cx="26" cy="32" r="20" fill="#f28c1e"/><g clip-path="url(#brand-clip)"><path d="M2 52 Q26 14 50 52Z" fill="#3a3f3c"/><path d="M20 26 Q26 20 32 26 Q26 29 20 26Z" fill="#f5eedc"/><rect x="0" y="46" width="52" height="10" fill="#1fa2a6"/></g><path d="M26 13c3 -11 12 -16 23 -13c-6 9 -14 14 -23 13z" fill="#6baf5b"/><path d="M26 13v-4" stroke="#6b5338" stroke-width="2" stroke-linecap="round"/><text x="56" y="40" class="stamp-name" font-size="30" fill="#3a3f3c" letter-spacing="-.5">몬딱가게</text></svg></h1><span class="brand-caption">제주 가게의 흐름을 살피다</span></div>
+      <div class="brand me-auto"><div class="m-0"><svg viewBox="0 0 196 56" class="brand-logo" role="img" aria-label="몬딱가게 로고"><defs><clipPath id="brand-clip"><circle cx="26" cy="32" r="20"/></clipPath></defs><circle cx="26" cy="32" r="20" fill="#f28c1e"/><g clip-path="url(#brand-clip)"><path d="M2 52 Q26 14 50 52Z" fill="#3a3f3c"/><path d="M20 26 Q26 20 32 26 Q26 29 20 26Z" fill="#f5eedc"/><rect x="0" y="46" width="52" height="10" fill="#1fa2a6"/></g><path d="M26 13c3 -11 12 -16 23 -13c-6 9 -14 14 -23 13z" fill="#6baf5b"/><path d="M26 13v-4" stroke="#6b5338" stroke-width="2" stroke-linecap="round"/><text x="56" y="40" class="stamp-name" font-size="30" fill="#3a3f3c" letter-spacing="-.5">몬딱가게</text></svg></div><span class="brand-caption">제주 가게의 흐름을 살피다</span></div>
       <span id="sample-badge" class="badge text-bg-warning fs-6" hidden>샘플 기능 검증</span>
       <button id="end-btn" type="button" class="btn btn-outline-secondary text-nowrap">끝내기</button>
     </div>
@@ -30,7 +25,7 @@
     <path d="M0 200 V150 C160 140 300 120 460 128 C560 132 640 70 720 58 C800 70 880 132 980 128 C1140 120 1280 140 1440 150 V200Z" fill="#e6ead7"/>
     <path d="M700 64 Q720 52 740 64 Q720 70 700 64Z" fill="#fffdf7"/>
     <g fill="#fffdf7" opacity=".9"><ellipse cx="420" cy="30" rx="32.199999999999996" ry="8.399999999999999"/><ellipse cx="407.4" cy="24.4" rx="15.399999999999999" ry="8.399999999999999"/><ellipse cx="431.2" cy="23" rx="18.2" ry="9.799999999999999"/></g><g fill="#fffdf7" opacity=".9"><ellipse cx="980" cy="70" rx="36.800000000000004" ry="9.600000000000001"/><ellipse cx="965.6" cy="63.6" rx="17.6" ry="9.600000000000001"/><ellipse cx="992.8" cy="62" rx="20.8" ry="11.200000000000001"/></g>
-  </svg><svg viewBox="0 0 260 170" class="deco-corner deco-tr" aria-hidden="true"><path d="M262 6 Q200 30 150 92" stroke="#6b5338" stroke-width="6" fill="none" stroke-linecap="round"/><ellipse cx="226" cy="26" rx="26" ry="11" fill="#6baf5b" transform="rotate(-25 226 26)"/><ellipse cx="190" cy="54" rx="22" ry="9" fill="#5a9c4b" transform="rotate(35 190 54)"/><ellipse cx="236" cy="62" rx="20" ry="8" fill="#6baf5b" transform="rotate(70 236 62)"/><circle cx="154" cy="110" r="30" fill="#f28c1e"/><ellipse cx="144" cy="99" rx="9" ry="5" fill="#fff" opacity=".35"/><circle cx="206" cy="96" r="22" fill="#f28c1e"/><circle cx="110" cy="76" r="17" fill="#f28c1e"/></svg><svg viewBox="0 0 220 150" class="deco-corner deco-tl" aria-hidden="true"><path d="M-4 10 Q50 30 96 80" stroke="#5e4430" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="36" cy="44" rx="22" ry="9" fill="#3f7a34" transform="rotate(30 36 44)"/><ellipse cx="80" cy="50" rx="20" ry="8" fill="#3f7a34" transform="rotate(-20 80 50)"/><circle cx="68.3" cy="30.0" r="7.5" fill="#c8323c"/><circle cx="62.5" cy="37.8" r="7.5" fill="#c8323c"/><circle cx="53.3" cy="34.8" r="7.5" fill="#c8323c"/><circle cx="53.3" cy="25.2" r="7.5" fill="#c8323c"/><circle cx="62.5" cy="22.2" r="7.5" fill="#c8323c"/><circle cx="60" cy="30" r="4.5" fill="#f7d34a"/><circle cx="113.9" cy="84.0" r="9.0" fill="#c8323c"/><circle cx="107.1" cy="93.4" r="9.0" fill="#c8323c"/><circle cx="96.0" cy="89.8" r="9.0" fill="#c8323c"/><circle cx="96.0" cy="78.2" r="9.0" fill="#c8323c"/><circle cx="107.1" cy="74.6" r="9.0" fill="#c8323c"/><circle cx="104" cy="84" r="5.4" fill="#f7d34a"/><circle cx="36.6" cy="76.0" r="6.0" fill="#c8323c"/><circle cx="32.0" cy="82.3" r="6.0" fill="#c8323c"/><circle cx="24.7" cy="79.9" r="6.0" fill="#c8323c"/><circle cx="24.7" cy="72.1" r="6.0" fill="#c8323c"/><circle cx="32.0" cy="69.7" r="6.0" fill="#c8323c"/><circle cx="30" cy="76" r="3.6" fill="#f7d34a"/></svg></div>
+  </svg><svg viewBox="0 0 260 170" class="deco-corner deco-tr" aria-hidden="true"><path d="M262 6 Q200 30 150 92" stroke="#6b5338" stroke-width="6" fill="none" stroke-linecap="round"/><g transform="translate(226 26) rotate(-25)"><path d="M-26 0C-13.0 -11 13.0 -11 26 0C13.0 11 -13.0 11 -26 0Z" fill="#6baf5b"/><path d="M-23 0Q0 -2.2 23 0" stroke="#3f7a34" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g transform="translate(190 54) rotate(35)"><path d="M-22 0C-11.0 -9 11.0 -9 22 0C11.0 9 -11.0 9 -22 0Z" fill="#5a9c4b"/><path d="M-19 0Q0 -1.8 19 0" stroke="#3f7a34" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g transform="translate(236 62) rotate(70)"><path d="M-20 0C-10.0 -8 10.0 -8 20 0C10.0 8 -10.0 8 -20 0Z" fill="#4f9441"/><path d="M-17 0Q0 -1.6 17 0" stroke="#2f5f28" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g><circle cx="110" cy="76" r="17" fill="#f28c1e"/><path d="M110 93A17 17 0 0 1 94.36 82.8A19.549999999999997 19.549999999999997 0 0 0 125.64 81.1A17 17 0 0 1 110 93Z" fill="#c2560a" opacity=".35"/><ellipse cx="104.05" cy="69.54" rx="5.1" ry="3.06" fill="#fff" opacity=".45" transform="rotate(-25 104.05 69.54)"/><circle cx="110" cy="61" r="1.6" fill="#6b5338"/><g fill="#c2560a" opacity=".35"><circle cx="116.8" cy="74.3" r=".9"/><circle cx="113.4" cy="83.65" r=".9"/><circle cx="103.2" cy="84.5" r=".9"/></g></g><g><circle cx="206" cy="96" r="22" fill="#f28c1e"/><path d="M206 118A22 22 0 0 1 185.76 104.8A25.299999999999997 25.299999999999997 0 0 0 226.24 102.6A22 22 0 0 1 206 118Z" fill="#c2560a" opacity=".35"/><ellipse cx="198.3" cy="87.64" rx="6.6" ry="3.96" fill="#fff" opacity=".45" transform="rotate(-25 198.3 87.64)"/><circle cx="206" cy="76" r="1.76" fill="#6b5338"/><g fill="#c2560a" opacity=".35"><circle cx="214.8" cy="93.8" r=".9"/><circle cx="210.4" cy="105.9" r=".9"/><circle cx="197.2" cy="107.0" r=".9"/></g></g><g><circle cx="154" cy="110" r="30" fill="#f28c1e"/><path d="M154 140A30 30 0 0 1 126.4 122.0A34.5 34.5 0 0 0 181.6 119.0A30 30 0 0 1 154 140Z" fill="#c2560a" opacity=".35"/><ellipse cx="143.5" cy="98.6" rx="9.0" ry="5.3999999999999995" fill="#fff" opacity=".45" transform="rotate(-25 143.5 98.6)"/><circle cx="154" cy="82" r="2.4" fill="#6b5338"/><g fill="#c2560a" opacity=".35"><circle cx="166.0" cy="107.0" r=".9"/><circle cx="160.0" cy="123.5" r=".9"/><circle cx="142.0" cy="125.0" r=".9"/></g></g></svg><svg viewBox="0 0 220 150" class="deco-corner deco-tl" aria-hidden="true"><path d="M-4 10 Q50 30 96 80" stroke="#5e4430" stroke-width="5" fill="none" stroke-linecap="round"/><g transform="translate(36 44) rotate(30)"><path d="M-22 0C-11.0 -9 11.0 -9 22 0C11.0 9 -11.0 9 -22 0Z" fill="#3f7a34"/><path d="M-19 0Q0 -1.8 19 0" stroke="#2f5f28" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g transform="translate(80 50) rotate(-20)"><path d="M-20 0C-10.0 -8 10.0 -8 20 0C10.0 8 -10.0 8 -20 0Z" fill="#4f9441"/><path d="M-17 0Q0 -1.6 17 0" stroke="#2f5f28" stroke-width="1.3" fill="none" stroke-linecap="round"/></g><g transform="translate(60 30) scale(.55)"><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(0)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(72)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(144)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(216)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(288)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(36) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(108) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(180) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(252) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(324) scale(.62)"/><circle r="6.5" fill="#f7d34a"/><g fill="#e9b72a"><circle cx="-2.5" cy="-2" r="1.3"/><circle cx="2.6" cy="-2.4" r="1.3"/><circle cx="2" cy="2.6" r="1.3"/><circle cx="-2.6" cy="2.4" r="1.3"/></g></g><g transform="translate(104 84) scale(.7)"><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(0)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(72)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(144)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(216)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(288)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(36) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(108) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(180) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(252) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(324) scale(.62)"/><circle r="6.5" fill="#f7d34a"/><g fill="#e9b72a"><circle cx="-2.5" cy="-2" r="1.3"/><circle cx="2.6" cy="-2.4" r="1.3"/><circle cx="2" cy="2.6" r="1.3"/><circle cx="-2.6" cy="2.4" r="1.3"/></g></g><g transform="translate(30 76) scale(.45)"><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(0)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(72)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(144)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(216)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(288)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(36) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(108) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(180) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(252) scale(.62)"/><path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(324) scale(.62)"/><circle r="6.5" fill="#f7d34a"/><g fill="#e9b72a"><circle cx="-2.5" cy="-2" r="1.3"/><circle cx="2.6" cy="-2.4" r="1.3"/><circle cx="2" cy="2.6" r="1.3"/><circle cx="-2.6" cy="2.4" r="1.3"/></g></g></svg></div>
 
   <main class="container py-4">
     <!-- 단계 표시줄: checkup.js의 setStep()이 현재 단계를 표시한다. 시작·오류 화면에서는 숨김 -->
@@ -44,25 +39,184 @@
 
   <!-- 시작 화면 오른쪽 그림(시안 C). 직접 그린 일러스트라 외부 이미지·출처 표기가 없다. checkup.js가 복사해 쓴다 -->
   <template id="island-art"><svg class="island" viewBox="0 0 600 520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="제주 섬 그림: 가운데 한라산과 오름, 귤나무가 있고 둘레에 귤 가지, 동백꽃, 현무암, 유채꽃, 몬딱가게 도장">
-<path d="M60 120q8 -7 16 0t16 0t16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/><path d="M430 110q8 -7 16 0t16 0t16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/><path d="M120 400q8 -7 16 0t16 0t16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/><path d="M470 380q8 -7 16 0t16 0t16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/><path d="M300 420q8 -7 16 0t16 0t16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/><path d="M540 300q8 -7 16 0t16 0t16 0" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".75"/>
-<path d="M78 262C82 222 128 190 188 176C246 162 300 156 352 158C414 160 470 170 515 190C545 203 560 220 552 236C574 228 590 242 578 255C562 270 534 280 500 291C446 309 384 324 322 328C258 332 196 326 146 312C106 300 76 286 78 262Z" fill="#f5eedc"/>
-<path d="M92 262C96 228 138 200 192 187C248 174 300 168 352 170C410 172 462 182 504 200C532 212 544 226 538 240C556 236 566 246 556 254C542 266 516 274 486 284C434 300 376 313 318 316C256 320 198 314 150 301C114 291 90 280 92 262Z" fill="#6baf5b"/>
-<ellipse cx="452" cy="212" rx="38" ry="14" fill="#f7d34a"/><ellipse cx="160" cy="292" rx="30" ry="10" fill="#f7d34a" opacity=".9"/>
-<path d="M198 230Q220 198 242 230Z" fill="#5a9c4b"/><path d="M380 250Q400 222 420 250Z" fill="#5a9c4b"/><path d="M464 262Q480 240 496 262Z" fill="#5a9c4b"/><path d="M134 255Q150 233 166 255Z" fill="#5a9c4b"/>
-<path d="M250 262Q300 172 350 262Z" fill="#3a3f3c"/><path d="M286 200Q300 188 314 200Q300 208 286 200Z" fill="#f5eedc"/>
-<g><circle cx="190" cy="270" r="9.9" fill="#4f9441"/><circle cx="186.7" cy="267.8" r="2.4" fill="#f28c1e"/><circle cx="194.4" cy="271.1" r="2.4" fill="#f28c1e"/><circle cx="190" cy="274.4" r="2.2" fill="#f28c1e"/></g><g><circle cx="215" cy="288" r="9" fill="#4f9441"/><circle cx="212" cy="286" r="2.2" fill="#f28c1e"/><circle cx="219" cy="289" r="2.2" fill="#f28c1e"/><circle cx="215" cy="292" r="2" fill="#f28c1e"/></g><g><circle cx="372" cy="288" r="9.9" fill="#4f9441"/><circle cx="368.7" cy="285.8" r="2.4" fill="#f28c1e"/><circle cx="376.4" cy="289.1" r="2.4" fill="#f28c1e"/><circle cx="372" cy="292.4" r="2.2" fill="#f28c1e"/></g><g><circle cx="398" cy="276" r="9" fill="#4f9441"/><circle cx="395" cy="274" r="2.2" fill="#f28c1e"/><circle cx="402" cy="277" r="2.2" fill="#f28c1e"/><circle cx="398" cy="280" r="2" fill="#f28c1e"/></g><g><circle cx="340" cy="300" r="8.1" fill="#4f9441"/><circle cx="337.3" cy="298.2" r="2" fill="#f28c1e"/><circle cx="343.6" cy="300.9" r="2" fill="#f28c1e"/><circle cx="340" cy="303.6" r="1.8" fill="#f28c1e"/></g><g><circle cx="250" cy="300" r="8.1" fill="#4f9441"/><circle cx="247.3" cy="298.2" r="2" fill="#f28c1e"/><circle cx="253.6" cy="300.9" r="2" fill="#f28c1e"/><circle cx="250" cy="303.6" r="1.8" fill="#f28c1e"/></g>
-<ellipse cx="584" cy="205" rx="13" ry="7" fill="#6baf5b" stroke="#f5eedc" stroke-width="3"/><ellipse cx="196" cy="356" rx="7" ry="4" fill="#6baf5b" stroke="#f5eedc" stroke-width="2.5"/>
-<path d="M610 20Q540 40 500 92" stroke="#6b5338" stroke-width="5" fill="none" stroke-linecap="round"/>
-<ellipse cx="560" cy="40" rx="20" ry="8.4" fill="#6baf5b" transform="rotate(-30 560 40)"/><ellipse cx="530" cy="66" rx="18" ry="7.6" fill="#6baf5b" transform="rotate(30 530 66)"/><ellipse cx="585" cy="64" rx="16" ry="6.7" fill="#5a9c4b" transform="rotate(70 585 64)"/><g><circle cx="510" cy="104" r="26" fill="#f28c1e"/><ellipse cx="501.4" cy="94.9" rx="7.8" ry="4.7" fill="#fff" opacity=".35"/><path d="M510 79c3.9 -14.3 15.6 -20.8 29.9 -16.9c-7.8 11.7 -18.2 18.2 -29.9 16.9z" fill="#6baf5b"/></g><g><circle cx="552" cy="86" r="20" fill="#f28c1e"/><ellipse cx="545.4" cy="79" rx="6" ry="3.6" fill="#fff" opacity=".35"/><path d="M552 67c3 -11 12 -16 23 -13c-6 9 -14 14 -23 13z" fill="#6baf5b"/></g><g><circle cx="470" cy="70" r="16" fill="#f28c1e"/><ellipse cx="464.7" cy="64.4" rx="4.8" ry="2.9" fill="#fff" opacity=".35"/><path d="M470 55c2.4 -8.8 9.6 -12.8 18.4 -10.4c-4.8 7.2 -11.2 11.2 -18.4 10.4z" fill="#6baf5b"/></g>
-<ellipse cx="52" cy="452" rx="24" ry="10.1" fill="#4f9441" transform="rotate(-20 52 452)"/><ellipse cx="100" cy="478" rx="22" ry="9.2" fill="#4f9441" transform="rotate(25 100 478)"/><ellipse cx="24" cy="410" rx="18" ry="7.6" fill="#4f9441" transform="rotate(60 24 410)"/><g><ellipse cx="74.1" cy="472.5" rx="14.3" ry="12.5" fill="#c8323c" transform="rotate(10 74.1 472.5)"/><ellipse cx="62" cy="484.2" rx="14.3" ry="12.5" fill="#c8323c" transform="rotate(82 62 484.2)"/><ellipse cx="47.1" cy="476.3" rx="14.3" ry="12.5" fill="#c8323c" transform="rotate(154 47.1 476.3)"/><ellipse cx="50.1" cy="459.7" rx="14.3" ry="12.5" fill="#c8323c" transform="rotate(226 50.1 459.7)"/><ellipse cx="66.7" cy="457.4" rx="14.3" ry="12.5" fill="#c8323c" transform="rotate(298 66.7 457.4)"/><circle cx="60" cy="470" r="8.3" fill="#f7d34a"/><circle cx="60" cy="470" r="3.1" fill="#f28c1e"/></g><g><ellipse cx="126" cy="446.7" rx="10.5" ry="9.1" fill="#c8323c" transform="rotate(40 126 446.7)"/><ellipse cx="114.1" cy="449.7" rx="10.5" ry="9.1" fill="#c8323c" transform="rotate(112 114.1 449.7)"/><ellipse cx="107.6" cy="439.3" rx="10.5" ry="9.1" fill="#c8323c" transform="rotate(184 107.6 439.3)"/><ellipse cx="115.5" cy="429.9" rx="10.5" ry="9.1" fill="#c8323c" transform="rotate(256 115.5 429.9)"/><ellipse cx="126.9" cy="434.5" rx="10.5" ry="9.1" fill="#c8323c" transform="rotate(328 126.9 434.5)"/><circle cx="118" cy="440" r="6.1" fill="#f7d34a"/><circle cx="118" cy="440" r="2.3" fill="#f28c1e"/></g><g><ellipse cx="38.3" cy="418" rx="8.3" ry="7.2" fill="#c8323c" transform="rotate(0 38.3 418)"/><ellipse cx="32.5" cy="425.8" rx="8.3" ry="7.2" fill="#c8323c" transform="rotate(72 32.5 425.8)"/><ellipse cx="23.3" cy="422.8" rx="8.3" ry="7.2" fill="#c8323c" transform="rotate(144 23.3 422.8)"/><ellipse cx="23.3" cy="413.2" rx="8.3" ry="7.2" fill="#c8323c" transform="rotate(216 23.3 413.2)"/><ellipse cx="32.5" cy="410.2" rx="8.3" ry="7.2" fill="#c8323c" transform="rotate(288 32.5 410.2)"/><circle cx="30" cy="418" r="4.8" fill="#f7d34a"/><circle cx="30" cy="418" r="1.8" fill="#f28c1e"/></g>
-<g><ellipse cx="520" cy="486" rx="40" ry="24" fill="#3a3f3c"/><circle cx="504" cy="481.2" r="3.6" fill="#f5eedc" opacity=".28"/><circle cx="524" cy="477.6" r="2.8" fill="#f5eedc" opacity=".28"/><circle cx="534" cy="488.4" r="4" fill="#f5eedc" opacity=".28"/><circle cx="516" cy="492" r="2.4" fill="#f5eedc" opacity=".28"/><circle cx="540" cy="478.8" r="2" fill="#f5eedc" opacity=".28"/><circle cx="498" cy="490.8" r="2.4" fill="#f5eedc" opacity=".28"/></g><g><ellipse cx="578" cy="470" rx="30" ry="22" fill="#3a3f3c"/><circle cx="566" cy="465.6" r="2.7" fill="#f5eedc" opacity=".28"/><circle cx="581" cy="462.3" r="2.1" fill="#f5eedc" opacity=".28"/><circle cx="588.5" cy="472.2" r="3" fill="#f5eedc" opacity=".28"/><circle cx="575" cy="475.5" r="1.8" fill="#f5eedc" opacity=".28"/><circle cx="593" cy="463.4" r="1.5" fill="#f5eedc" opacity=".28"/><circle cx="561.5" cy="474.4" r="1.8" fill="#f5eedc" opacity=".28"/></g><g><ellipse cx="470" cy="500" rx="26" ry="16" fill="#3a3f3c"/><circle cx="459.6" cy="496.8" r="2.3" fill="#f5eedc" opacity=".28"/><circle cx="472.6" cy="494.4" r="1.8" fill="#f5eedc" opacity=".28"/><circle cx="479.1" cy="501.6" r="2.6" fill="#f5eedc" opacity=".28"/><circle cx="467.4" cy="504" r="1.6" fill="#f5eedc" opacity=".28"/><circle cx="483" cy="495.2" r="1.3" fill="#f5eedc" opacity=".28"/><circle cx="455.7" cy="503.2" r="1.6" fill="#f5eedc" opacity=".28"/></g><g><ellipse cx="560" cy="508" rx="34" ry="16" fill="#3a3f3c"/><circle cx="546.4" cy="504.8" r="3.1" fill="#f5eedc" opacity=".28"/><circle cx="563.4" cy="502.4" r="2.4" fill="#f5eedc" opacity=".28"/><circle cx="571.9" cy="509.6" r="3.4" fill="#f5eedc" opacity=".28"/><circle cx="556.6" cy="512" r="2" fill="#f5eedc" opacity=".28"/><circle cx="577" cy="503.2" r="1.7" fill="#f5eedc" opacity=".28"/><circle cx="541.3" cy="511.2" r="2" fill="#f5eedc" opacity=".28"/></g>
-<g><path d="M40 120q2 -26 0 -52" stroke="#6baf5b" stroke-width="1.6" fill="none"/><circle cx="37" cy="68" r="3.2" fill="#f7d34a"/><circle cx="43" cy="73.6" r="3.2" fill="#f7d34a"/><circle cx="37" cy="79.2" r="3.2" fill="#f7d34a"/></g><g><path d="M62 128q2 -32 0 -64" stroke="#6baf5b" stroke-width="1.6" fill="none"/><circle cx="59" cy="64" r="3.2" fill="#f7d34a"/><circle cx="65" cy="70.9" r="3.2" fill="#f7d34a"/><circle cx="59" cy="77.8" r="3.2" fill="#f7d34a"/></g><g><path d="M86 118q2 -22 0 -44" stroke="#6baf5b" stroke-width="1.6" fill="none"/><circle cx="83" cy="74" r="3.2" fill="#f7d34a"/><circle cx="89" cy="78.8" r="3.2" fill="#f7d34a"/><circle cx="83" cy="83.5" r="3.2" fill="#f7d34a"/></g><g><path d="M22 130q2 -19 0 -38" stroke="#6baf5b" stroke-width="1.6" fill="none"/><circle cx="19" cy="92" r="3.2" fill="#f7d34a"/><circle cx="25" cy="96.1" r="3.2" fill="#f7d34a"/><circle cx="19" cy="100.2" r="3.2" fill="#f7d34a"/></g>
+
+  <defs>
+    <!-- 밭 결: 가는 이랑 줄 -->
+    <pattern id="furrow" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+      <path d="M0 3.5h7" stroke="#4f9441" stroke-width="1.1" opacity=".45"/>
+    </pattern>
+    <pattern id="furrow2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+      <path d="M0 3h6" stroke="#3f7a34" stroke-width="1" opacity=".4"/>
+    </pattern>
+    <!-- 유채꽃 점 -->
+    <pattern id="canola" width="8" height="8" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#fff3a6"/><circle cx="6" cy="6" r="1.3" fill="#e9b72a"/>
+    </pattern>
+    <!-- 귤밭: 줄지어 선 작은 나무 -->
+    <pattern id="grove" width="11" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="5.5" cy="5" r="4" fill="#3f7a34"/><circle cx="4" cy="4" r="1.3" fill="#f28c1e"/><circle cx="7" cy="6" r="1.2" fill="#f28c1e"/>
+    </pattern>
+    <!-- 현무암 구멍 -->
+    <pattern id="pores" width="9" height="9" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="3" r="1.1" fill="#262a28"/><circle cx="6.5" cy="7" r=".8" fill="#262a28"/><circle cx="7" cy="2" r=".6" fill="#5a605c"/>
+    </pattern>
+    <clipPath id="land">
+      <path d="M86 268C80 240 104 214 146 200C182 188 214 182 250 176C290 170 330 168 370 170C410 172 448 178 484 190C508 198 526 204 536 210C548 206 560 212 556 222C552 230 540 234 544 244C548 256 534 266 512 276C478 292 438 304 396 312C354 320 310 326 266 326C222 326 182 320 148 308C116 298 92 288 86 268Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- 바다 물결 -->
+  <g stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".7">
+    <path d="M52 132q9 -6 18 0t18 0t18 0"/><path d="M440 118q9 -6 18 0t18 0"/><path d="M96 410q9 -6 18 0t18 0t18 0"/>
+    <path d="M462 392q9 -6 18 0t18 0t18 0"/><path d="M290 404q9 -6 18 0t18 0"/><path d="M548 300q8 -5 16 0t16 0"/>
+  </g>
+
+  <!-- 섬 그림자(바다에 비친 짙은 띠) -->
+  <path d="M90 278C84 250 108 224 150 210C186 198 218 192 254 186C294 180 334 178 374 180C414 182 452 188 488 200C512 208 530 214 540 220C552 216 564 222 560 232C556 240 544 244 548 254C552 266 538 276 516 286C482 302 442 314 400 322C358 330 314 336 270 336C226 336 186 330 152 318C120 308 96 298 90 278Z" fill="#178a8d" opacity=".35"/>
+  <!-- 모래 해안선 -->
+  <path d="M80 268C74 236 100 208 144 193C180 181 212 175 248 169C290 163 330 161 370 163C412 165 450 171 487 183C511 191 529 197 539 203C553 198 568 206 563 219C559 229 548 234 551 244C556 259 540 271 516 282C481 298 440 311 397 319C354 327 310 333 265 333C220 333 179 327 145 315C111 304 86 292 80 268Z" fill="#efe3c6"/>
+
+  <!-- 땅: 돌담으로 나뉜 밭 조각 -->
+  <g clip-path="url(#land)">
+    <rect x="60" y="150" width="520" height="200" fill="#7cb866"/>
+    <!-- 밭 조각들(색이 조금씩 다른 초록·흙·유채) -->
+    <path d="M86 230L150 206L176 252L104 276Z" fill="#8cc271"/><path d="M86 230L150 206L176 252L104 276Z" fill="url(#furrow)"/>
+    <path d="M150 206L214 186L230 230L176 252Z" fill="#a8c46a"/><path d="M150 206L214 186L230 230L176 252Z" fill="url(#furrow2)"/>
+    <path d="M104 276L176 252L196 300L130 306Z" fill="#c9a76b"/><path d="M104 276L176 252L196 300L130 306Z" fill="url(#furrow)"/>
+    <path d="M176 252L230 230L252 288L196 300Z" fill="#6fae5c"/>
+    <path d="M196 300L252 288L268 330L180 330Z" fill="#f7d34a"/><path d="M196 300L252 288L268 330L180 330Z" fill="url(#canola)"/>
+    <path d="M252 288L330 284L344 330L268 330Z" fill="#4f9441"/><path d="M252 288L330 284L344 330L268 330Z" fill="url(#grove)"/>
+    <path d="M330 284L410 270L424 316L344 330Z" fill="#4f9441"/><path d="M330 284L410 270L424 316L344 330Z" fill="url(#grove)"/>
+    <path d="M410 270L470 250L492 290L424 316Z" fill="#8cc271"/><path d="M410 270L470 250L492 290L424 316Z" fill="url(#furrow2)"/>
+    <path d="M470 250L540 236L548 270L492 290Z" fill="#f7d34a"/><path d="M470 250L540 236L548 270L492 290Z" fill="url(#canola)"/>
+    <path d="M440 190L500 196L520 230L470 250L430 226Z" fill="#a8c46a"/><path d="M440 190L500 196L520 230L470 250L430 226Z" fill="url(#furrow)"/>
+    <path d="M370 172L440 190L430 226L380 236Z" fill="#8cc271"/>
+    <path d="M214 186L280 172L292 214L230 230Z" fill="#8cc271"/><path d="M214 186L280 172L292 214L230 230Z" fill="url(#furrow)"/>
+    <!-- 돌담: 밭 경계를 따라 짙은 점선 -->
+    <g stroke="#3a3f3c" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="2.5 3" fill="none" opacity=".75">
+      <path d="M150 206L176 252L196 300"/><path d="M104 276L176 252L230 230L214 186"/><path d="M230 230L252 288L268 330"/>
+      <path d="M196 300L252 288L330 284L410 270L470 250L540 236"/><path d="M330 284L344 330"/><path d="M410 270L424 316"/>
+      <path d="M470 250L492 290"/><path d="M430 226L470 250"/><path d="M440 190L430 226L380 236"/>
+    </g>
+  </g>
+
+  <!-- 한라산: 겹친 능선과 백록담 -->
+  <path d="M226 262C246 232 268 206 286 192C294 186 306 186 314 192C334 206 356 232 376 262C340 270 262 270 226 262Z" fill="#4b6b46"/>
+  <path d="M244 262C262 238 280 216 292 204C298 198 304 198 310 204C324 218 342 240 358 262C330 267 272 267 244 262Z" fill="#3f5c3b"/>
+  <path d="M286 192C294 186 306 186 314 192L322 200C312 196 290 196 280 200Z" fill="#e9e4d4"/>
+  <ellipse cx="300" cy="193" rx="9" ry="2.6" fill="#7fb6b4"/>
+  <g stroke="#2f4a2c" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".8">
+    <path d="M292 206Q280 230 266 258"/><path d="M308 206Q322 232 336 258"/><path d="M300 208Q298 236 300 262"/>
+  </g>
+
+  <!-- 오름들: 둥근 언덕 + 분화구 테두리 -->
+  <g>
+    <path d="M150 262Q168 238 188 262Z" fill="#5f9e4e"/><path d="M160 249Q169 245 178 249" stroke="#3f7a34" stroke-width="1.6" fill="none"/>
+    <path d="M396 252Q414 226 436 252Z" fill="#5f9e4e"/><path d="M405 238Q415 233 426 238" stroke="#3f7a34" stroke-width="1.6" fill="none"/>
+    <path d="M448 270Q462 252 478 270Z" fill="#5f9e4e"/><path d="M455 260Q462 257 470 260" stroke="#3f7a34" stroke-width="1.4" fill="none"/>
+    <path d="M200 226Q214 208 230 226Z" fill="#5f9e4e"/>
+    <path d="M360 214Q372 198 386 214Z" fill="#5f9e4e"/>
+  </g>
+
+  <!-- 성산일출봉: 왕관 모양 분화구 -->
+  <path d="M540 214C540 200 548 192 556 190L560 196L564 189L569 195L573 189C580 194 584 202 584 214Z" fill="#5f9e4e" stroke="#3f7a34" stroke-width="1.5"/>
+  <path d="M549 202Q562 196 576 202" stroke="#3f7a34" stroke-width="1.3" fill="none"/>
+  <!-- 우도·비양도 -->
+  <path d="M590 196C586 188 592 182 598 186C604 190 602 198 596 200Z" fill="#7cb866" stroke="#efe3c6" stroke-width="3"/>
+  <path d="M74 236C70 230 74 226 80 228C84 232 82 238 78 238Z" fill="#7cb866" stroke="#efe3c6" stroke-width="2.5"/>
+
+  <!-- 해안 현무암 -->
+  <g>
+    <path d="M114 300C112 292 120 288 128 290C134 292 136 300 130 304C124 306 116 306 114 300Z" fill="#3a3f3c"/>
+    <path d="M128 306C128 300 134 298 140 300C144 304 142 310 136 310Z" fill="#4a4f4c"/>
+    <path d="M486 296C484 288 494 284 502 288C508 292 506 300 498 302C492 304 488 302 486 296Z" fill="#3a3f3c"/>
+  </g>
+
+  <!-- 등대 -->
+  <g transform="translate(560 232)">
+    <path d="M-3 0L-2 -16H2L3 0Z" fill="#fff"/><path d="M-2.4 -10H2.4V-7H-2.4Z" fill="#c8323c"/><path d="M-3 -16H3L0 -21Z" fill="#c8323c"/>
+  </g>
+
+  <!-- 귤 가지(오른쪽 위): 잎맥·꼭지·밝은 면 -->
+  <path d="M612 18Q548 38 506 88" stroke="#6b5338" stroke-width="5" fill="none" stroke-linecap="round"/>
+  <g>
+    <path d="M540 34C556 24 576 26 586 34C572 44 552 44 540 34Z" fill="#5a9c4b"/><path d="M542 34Q562 33 584 34" stroke="#3f7a34" stroke-width="1.2" fill="none"/>
+    <path d="M520 62C524 44 540 36 552 38C548 54 536 62 520 62Z" fill="#6baf5b"/><path d="M522 60Q536 48 550 40" stroke="#3f7a34" stroke-width="1.2" fill="none"/>
+    <path d="M578 52C594 52 604 64 604 76C590 74 580 64 578 52Z" fill="#4f9441"/><path d="M580 54Q592 64 602 74" stroke="#2f5f28" stroke-width="1.1" fill="none"/>
+  </g>
+  <g>
+    <circle cx="510" cy="106" r="26" fill="#f28c1e"/>
+    <path d="M510 132A26 26 0 0 1 486 116A30 30 0 0 0 534 112A26 26 0 0 1 510 132Z" fill="#c2560a" opacity=".35"/>
+    <ellipse cx="500" cy="96" rx="8" ry="5" fill="#fff" opacity=".45" transform="rotate(-25 500 96)"/>
+    <circle cx="510" cy="82" r="2.2" fill="#6b5338"/>
+    <g fill="#c2560a" opacity=".35"><circle cx="520" cy="100" r=".9"/><circle cx="516" cy="114" r=".9"/><circle cx="500" cy="118" r=".9"/><circle cx="526" cy="112" r=".9"/></g>
+  </g>
+  <g>
+    <circle cx="554" cy="88" r="20" fill="#f6a03a"/>
+    <path d="M554 108A20 20 0 0 1 536 96A24 24 0 0 0 572 94A20 20 0 0 1 554 108Z" fill="#c2560a" opacity=".3"/>
+    <ellipse cx="546" cy="80" rx="6" ry="3.6" fill="#fff" opacity=".45" transform="rotate(-25 546 80)"/>
+    <circle cx="554" cy="69" r="1.8" fill="#6b5338"/>
+  </g>
+
+  <!-- 유채꽃(왼쪽 위): 줄기 끝에 작은 꽃송이 -->
+  <g stroke="#5a9c4b" stroke-width="1.8" fill="none" stroke-linecap="round">
+    <path d="M70 150Q68 120 72 96"/><path d="M84 150Q86 122 84 104"/><path d="M98 150Q96 128 100 112"/>
+    <path d="M72 120Q62 116 58 108"/><path d="M85 128Q94 124 96 116"/>
+  </g>
+  <g fill="#f7d34a"><circle cx="72" cy="94" r="3.4"/><circle cx="68" cy="99" r="3"/><circle cx="76" cy="99" r="3"/><circle cx="84" cy="102" r="3.2"/><circle cx="80" cy="107" r="2.6"/><circle cx="88" cy="107" r="2.6"/><circle cx="100" cy="110" r="3"/><circle cx="96" cy="115" r="2.5"/><circle cx="57" cy="106" r="2.4"/></g>
+  <g fill="#e9b72a"><circle cx="72" cy="99" r="1.1"/><circle cx="84" cy="106" r="1.1"/><circle cx="100" cy="114" r="1"/></g>
+
+  <!-- 동백꽃(왼쪽 아래): 둥근 꽃잎 다섯 장을 두 겹으로, 가운데 노란 수술 -->
+  <g transform="translate(112 438) scale(1)">
+    <path d="M-10 6C-34 14 -48 0 -44 -14C-28 -16 -14 -8 -10 6Z" fill="#3f7a34"/><path d="M-40 -9Q-26 -6 -12 4" stroke="#2f5f28" stroke-width="1.2" fill="none"/>
+    <path d="M12 8C30 24 48 18 50 4C36 -4 20 -2 12 8Z" fill="#4f9441"/><path d="M46 6Q30 6 14 9" stroke="#2f5f28" stroke-width="1.2" fill="none"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(0)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(72)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(144)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(216)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#c8323c" transform="rotate(288)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(36) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(108) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(180) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(252) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#a3242c" transform="rotate(324) scale(.62)"/>
+    <circle r="6.5" fill="#f7d34a"/>
+    <g fill="#e9b72a"><circle cx="-2.5" cy="-2" r="1.3"/><circle cx="2.6" cy="-2.4" r="1.3"/><circle cx="2" cy="2.6" r="1.3"/><circle cx="-2.6" cy="2.4" r="1.3"/></g>
+  </g>
+  <g transform="translate(58 398) scale(0.68)">
+    <path d="M-10 6C-34 14 -48 0 -44 -14C-28 -16 -14 -8 -10 6Z" fill="#3f7a34"/><path d="M-40 -9Q-26 -6 -12 4" stroke="#2f5f28" stroke-width="1.2" fill="none"/>
+    <path d="M12 8C30 24 48 18 50 4C36 -4 20 -2 12 8Z" fill="#4f9441"/><path d="M46 6Q30 6 14 9" stroke="#2f5f28" stroke-width="1.2" fill="none"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#d8434c" transform="rotate(0)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#d8434c" transform="rotate(72)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#d8434c" transform="rotate(144)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#d8434c" transform="rotate(216)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#d8434c" transform="rotate(288)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#b0303a" transform="rotate(36) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#b0303a" transform="rotate(108) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#b0303a" transform="rotate(180) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#b0303a" transform="rotate(252) scale(.62)"/>
+    <path d="M0 0C-15 -4 -16 -24 0 -27C16 -24 15 -4 0 0Z" fill="#b0303a" transform="rotate(324) scale(.62)"/>
+    <circle r="6.5" fill="#f7d34a"/>
+    <g fill="#e9b72a"><circle cx="-2.5" cy="-2" r="1.3"/><circle cx="2.6" cy="-2.4" r="1.3"/><circle cx="2" cy="2.6" r="1.3"/><circle cx="-2.6" cy="2.4" r="1.3"/></g>
+  </g>
+
+  <!-- 현무암 무더기(오른쪽 아래): 구멍·밝은 윗면 -->
+  <g>
+    <path d="M470 472C462 452 478 436 500 438C520 440 530 456 522 472C512 484 480 486 470 472Z" fill="#3a3f3c"/>
+    <path d="M470 472C462 452 478 436 500 438C520 440 530 456 522 472C512 484 480 486 470 472Z" fill="url(#pores)"/>
+    <path d="M480 446Q498 436 516 446" stroke="#6a706c" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <path d="M520 478C514 460 528 448 548 450C566 452 574 466 566 480C556 490 528 490 520 478Z" fill="#4a4f4c"/>
+    <path d="M520 478C514 460 528 448 548 450C566 452 574 466 566 480C556 490 528 490 520 478Z" fill="url(#pores)"/>
+    <path d="M530 458Q548 450 562 458" stroke="#787e7a" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <path d="M556 444C552 430 564 422 578 426C590 430 592 442 584 450C576 456 560 454 556 444Z" fill="#3a3f3c"/>
+    <path d="M556 444C552 430 564 422 578 426C590 430 592 442 584 450C576 456 560 454 556 444Z" fill="url(#pores)"/>
+  </g>
 <g transform="translate(300 448)"><ellipse rx="118" ry="38" fill="#f5eedc" stroke="#3a3f3c" stroke-width="3"/><ellipse rx="108" ry="30" fill="none" stroke="#3a3f3c" stroke-width="1" stroke-dasharray="3 3"/><text class="stamp-name" y="-6" text-anchor="middle" font-size="22" fill="#3a3f3c" letter-spacing="2">몬딱가게</text><path d="M-92 4h184l-10 10 10 10h-184l10 -10z" fill="#c8323c"/><text class="stamp-tag" y="19.5" text-anchor="middle" font-size="11" fill="#f5eedc" letter-spacing="2">제주 가게의 흐름을 살피다</text></g>
 </svg></template>
 
   <script src="{% static 'js/mock-steps.js' %}?v=20261120-2"></script>
   <script src="{% static 'js/report.js' %}?v=20261120-2"></script>
-  <script src="{% static 'js/checkup.js' %}?v=20261120-4"></script>
+  <script src="{% static 'js/checkup.js' %}?v=20261120-9"></script>
 
 </body>
 </html>

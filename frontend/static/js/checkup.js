@@ -36,8 +36,8 @@
   function show(title, ...body) {
     screen.classList.remove("welcome", "question");
     st.unsavedReport = false;  // 결과 화면을 떠나면 저장 안 한 보고서도 없다
-    screen.replaceChildren(el("h2", { id: "screen-title", tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
-    screen.querySelector("h2").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
+    screen.replaceChildren(el("h1", { id: "screen-title", tabindex: "-1" }, title), ...body.filter((b) => b !== null && b !== undefined));
+    screen.querySelector("h1").focus();  // 화면이 바뀌면 제목으로 포커스(화면낭독기)
   }
   // 단계 표시줄: 0 질문, 1 파일, 2 확인, 3 결과. null이면 숨김(시작·오류)
   function setStep(n) {
@@ -94,7 +94,7 @@
     const tpl = document.getElementById("island-art");
     if (tpl) art.append(tpl.content.cloneNode(true));
     screen.append(copy, art);
-    copy.querySelector("h2").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
+    copy.querySelector("h1").focus();  // 제목을 새 배치로 옮긴 뒤 포커스를 복원한다
   }
   // FE-017: 샘플 안내 화면. 시작 화면에서만 들어오므로 상태 초기화는 startScreen()이 이미 했다
   function sampleScreen() {
@@ -274,20 +274,19 @@
   function layoutQuestion(step, why) {
     const main = el("section", { class: "q-main" });
     while (screen.firstChild) main.append(screen.firstChild);
-    if (why) main.querySelector("h2").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, why)));
+    if (why) main.querySelector("h1").after(el("div", { class: "why" }, el("b", {}, "왜 묻나요?"), el("span", {}, why)));
     if (st.retryNotice) {  // 같은 질문이 다시 온 안내: 제목 바로 아래, '왜 묻나요?' 위
-      main.querySelector("h2").after(el("p", { class: "alert alert-warning py-2", role: "status" }, st.retryNotice));
+      main.querySelector("h1").after(el("p", { class: "alert alert-warning py-2", role: "status" }, st.retryNotice));
       st.retryNotice = null;
     }
 
     const asked = M.questions.filter((x) => x.question_id === step.question_id || (!skipped(x) && (st.answers[x.question_id] || x.ask_if(st.answers))));
     const qList = el("li", { class: "q-list", "aria-label": "질문 진행" }, ...asked.map((x) =>
       el("span", { class: x.question_id === step.question_id ? "now" : st.answers[x.question_id] ? "done" : "" }, x.short)));
-    const rail = el("aside", { class: "q-rail", "aria-label": "진행 단계와 사용 안내" },
-      el("p", { class: "q-label" }, "진행 단계"),
-      el("ol", { class: "q-steps" },
-        el("li", { class: "on" }, el("span", {}, "1"), "질문"), qList,
-        el("li", {}, el("span", {}, "2"), "파일"), el("li", {}, el("span", {}, "3"), "확인"), el("li", {}, el("span", {}, "4"), "결과")),
+    // 1~4 단계는 위쪽 가로 막대(#steps) 하나로만 보여 주고, 여기에는 질문 안의 진행만 둔다
+    const rail = el("aside", { class: "q-rail", "aria-label": "질문 진행과 사용 안내" },
+      el("p", { class: "q-label" }, "질문 진행"),
+      el("ol", { class: "q-steps" }, qList),
       el("div", { class: "q-first" }, el("p", { class: "q-label" }, "처음이세요?"),
         el("ul", {},
           el("li", {}, "고른 답은 \"이전 질문\"이나 확인 화면의 \"고칠래요\"로 언제든 바꿀 수 있어요."),
@@ -304,7 +303,7 @@
       el("p", { class: "note" }, "숫자는 매출 파일을 올리고 진단을 시작하면 채워져요."));
 
     screen.append(rail, main, preview);
-    main.querySelector("h2").focus();
+    main.querySelector("h1").focus();
   }
 
   // 섬 그림(index.html template) 속 몬딱가게 도장만 떼어 작은 그림으로
@@ -325,7 +324,6 @@
     setStep(1);
     show("매출 파일을 올려 주세요.",
       el("label", { class: "form-label", for: "owner-file" }, "CSV 파일 고르기"), input,
-      el("p", { class: "upload-tip" }, "엑셀 파일은 \"다른 이름으로 저장\" → 파일 형식 \"CSV UTF-8\"로 저장한 뒤 올려 주세요."),
       el("figure", { class: "upload-example" },
         el("figcaption", {}, "파일은 이렇게 생겨야 해요 (첫 줄은 칸 이름 그대로)"),
         el("table", {},
@@ -447,7 +445,7 @@
     saveBtn.addEventListener("click", async () => {
       try {
         await window.REPORT.save({ result: r, sentences: step.sentences, isSample: st.isSample,
-          areaLabel: st.answers.q_area.label, bizLabel: st.answers.q_biz.label, agentLines: agentLines(st.agent) });
+          areaLabel: (st.answers.q_area || {}).label || "샘플동", bizLabel: (st.answers.q_biz || {}).label || "샘플업종", agentLines: agentLines(st.agent) });
         st.unsavedReport = false;
         // F7 규칙 6 안 1(팀 확인 필요): 저장한 png는 프로그램이 지울 수 없어 안내한다
         note.textContent = "보고서를 다운로드 폴더에 저장했어요. 센터 밖으로 가져가려면 반출 신청이 필요해요. 다 쓰신 뒤에는 파일을 지워 주세요.";
@@ -577,7 +575,7 @@
     const ask = st.unsavedReport
       ? "보고서를 저장하지 않았어요. 그래도 끝낼까요? (올린 파일과 결과가 지워집니다)"
       : "이번에 올린 파일과 결과를 지우고 처음으로 돌아갈까요?";
-    const keep = btn("계속 쓰기", () => box.close(), "btn-outline-secondary");
+    const keep = btn("계속 쓰기", () => box.close(), "btn-primary");  // 지키는 쪽을 강조, 지우는 '끝내기'는 보조
     const box = el("dialog", { class: "end-dialog", "aria-labelledby": "end-dialog-text" },
       el("div", { class: "card" },
         el("p", { id: "end-dialog-text" }, ask),
@@ -586,7 +584,7 @@
             box.close();
             try { await post("/api/end"); } catch (e) { /* 서버가 꺼져 있어도 화면은 처음으로 */ }
             startScreen();
-          }, "btn-primary"),
+          }, "btn-outline-secondary"),
           keep)));
     box.addEventListener("close", () => box.remove());  // Esc로 닫아도 지운다
     document.body.append(box);
