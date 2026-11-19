@@ -6,9 +6,14 @@
   <title>몬딱가게</title>
   <!-- 외부 URL·CDN 금지: 모든 파일은 frontend/static/ -->
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261119-7">
+  <link rel="stylesheet" href="{% static 'css/checkup.css' %}?v=20261120-3">
 </head>
 <body>
+  <!-- 손그림 느낌: 균일한 선·완벽한 원을 아주 약하게 흔드는 필터(그림에만 CSS로 적용, 버튼·입력칸에는 쓰지 않음) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <filter id="hand" x="-2%" y="-2%" width="104%" height="104%"><feTurbulence type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.2" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="hand-s" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+  </defs></svg>
   <header class="topbar border-bottom">
     <div class="container d-flex align-items-center gap-2 py-2">
       <div class="brand me-auto"><h1 class="m-0"><svg viewBox="0 0 196 56" class="brand-logo" role="img" aria-label="몬딱가게 로고"><defs><clipPath id="brand-clip"><circle cx="26" cy="32" r="20"/></clipPath></defs><circle cx="26" cy="32" r="20" fill="#f28c1e"/><g clip-path="url(#brand-clip)"><path d="M2 52 Q26 14 50 52Z" fill="#3a3f3c"/><path d="M20 26 Q26 20 32 26 Q26 29 20 26Z" fill="#f5eedc"/><rect x="0" y="46" width="52" height="10" fill="#1fa2a6"/></g><path d="M26 13c3 -11 12 -16 23 -13c-6 9 -14 14 -23 13z" fill="#6baf5b"/><path d="M26 13v-4" stroke="#6b5338" stroke-width="2" stroke-linecap="round"/><text x="56" y="40" class="stamp-name" font-size="30" fill="#3a3f3c" letter-spacing="-.5">몬딱가게</text></svg></h1><span class="brand-caption">제주 가게의 흐름을 살피다</span></div>

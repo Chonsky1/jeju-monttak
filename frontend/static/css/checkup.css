@@ -232,3 +232,29 @@ body>header, body>main, body>footer { position:relative; z-index:1; }
  .site-footer { flex-direction:column; gap:4px; } .evidence dl { grid-template-columns:1fr; gap:4px; } .evidence dd { margin-bottom:8px; }
 }
 @media(prefers-reduced-motion:reduce) { .btn,.choice-option { transition:none; } }
+
+/* ── 디자이너 다듬기(20261120-3): 그림 선은 손그림처럼, 겹치는 경계는 부드럽게 ── */
+/* 그림 선: 약한 흔들림 필터(index.html #hand)와 둥근 선 끝. 그림에만 쓴다 */
+.island, .deco-corner, .deco-sky { filter:url(#hand); }
+.brand-logo { filter:url(#hand-s); }
+.island *, .deco-corner *, .brand-logo * { stroke-linecap:round; stroke-linejoin:round; }
+/* 하늘·모서리 가지는 화면과 만나는 쪽으로 서서히 사라지게 해서 잘린 선이 안 보이게 한다 */
+.deco-sky { -webkit-mask-image:linear-gradient(to bottom,#000 50%,transparent 96%); mask-image:linear-gradient(to bottom,#000 50%,transparent 96%); }
+.deco-tr { -webkit-mask-image:linear-gradient(to bottom left,#000 52%,transparent 96%); mask-image:linear-gradient(to bottom left,#000 52%,transparent 96%); }
+.deco-tl { -webkit-mask-image:linear-gradient(to bottom right,#000 52%,transparent 96%); mask-image:linear-gradient(to bottom right,#000 52%,transparent 96%); }
+/* 그림자: 겹겹이 낮은 불투명도, 따뜻한 먹색 */
+#screen, .q-rail, .q-main, .q-preview { box-shadow:0 1px 2px rgba(74,58,36,.05),0 4px 8px rgba(74,58,36,.04),0 14px 28px rgba(74,58,36,.05); }
+.welcome-actions .btn-primary { box-shadow:0 1px 2px rgba(154,68,7,.18),0 4px 10px rgba(154,68,7,.12); }
+/* 시작 화면: 글 쪽과 바다 그림 사이의 딱 떨어진 세로선을 부드럽게 잇고, 종이 결을 얹는다 */
+.welcome-art::before, .welcome-art::after { content:""; position:absolute; z-index:1; pointer-events:none; }
+.welcome-art::before { top:0; bottom:0; left:0; width:64px; background:linear-gradient(to right,var(--sand),color-mix(in srgb,var(--sand) 0%,transparent)); }
+.welcome-art::after { inset:0; opacity:.22; mix-blend-mode:multiply; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .33 0 0 0 0 .22 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"); }
+/* 안내 세 칸이 똑같은 흰 상자로 보이지 않게, 각 색을 옅게 깐다 */
+.welcome-guide>div:nth-child(1) { background:color-mix(in srgb,var(--sea) 9%,var(--surface)); border-color:color-mix(in srgb,var(--sea) 25%,var(--line)); }
+.welcome-guide>div:nth-child(2) { background:color-mix(in srgb,var(--oreum) 11%,var(--surface)); border-color:color-mix(in srgb,var(--oreum) 28%,var(--line)); border-radius:12px 8px 12px 8px; }
+.welcome-guide>div:nth-child(3) { background:color-mix(in srgb,var(--gyul) 10%,var(--surface)); border-color:color-mix(in srgb,var(--gyul) 28%,var(--line)); }
+/* 아래 풍경 위에 놓인 바닥글: 상자 모서리 대신 가장자리가 번지게 */
+.site-footer { background:color-mix(in srgb,var(--sand) 92%,transparent); box-shadow:0 0 14px 10px color-mix(in srgb,var(--sand) 92%,transparent); border-radius:12px; }
+@media(max-width:900px) {
+ .welcome-art::before { width:auto; height:48px; top:auto; right:0; bottom:0; background:linear-gradient(to top,var(--sand),color-mix(in srgb,var(--sand) 0%,transparent)); }
+}
