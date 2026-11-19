@@ -7,7 +7,7 @@
   "properties": {
     "next_question_id": {
       "type": "string",
-      "enum": ["q_area", "q_biz", "q_biz_pick", "q_purpose", "q_amount_kind", "q_changes", "done"],
+      "enum": ["q_area", "q_biz", "q_biz_pick", "q_purpose", "q_span", "q_amount_kind", "q_changes", "done"],
       "description": "done이면 슬롯이 다 찼다는 뜻. 실제로 다 찼는지는 코드가 다시 확인한다"
     },
     "text": {

@@ -69,6 +69,32 @@ def switch_limits(area_wider=False, biz_wider=False):
     return [table[k] for k, on in (("area_wider", area_wider), ("biz_wider", biz_wider)) if on]
 
 
+REASON_UNKNOWN = "이 결과만으로 이유는 알 수 없어요. 같은 기간 가게에 있었던 일(영업시간·메뉴·손님 변화 등)을 함께 떠올려 보세요."
+
+
+def _verdict(m, a, g):
+    """방향만 말하는 판정 문장(D3: 숫자·원인 없음). 로컬 고정 문장이며 외부 AI로 보내지 않는다."""
+    if m == 0:
+        return "내 가게 매출은 그대로예요."
+    if m < 0:
+        if a > 0:
+            return "같은 기간 동네·업종은 늘었는데 내 가게는 줄었어요."
+        if a == 0:
+            return "같은 기간 동네·업종은 그대로인데 내 가게는 줄었어요."
+        if g < 0:
+            return "동네·업종도 줄었지만 내 가게가 더 많이 줄었어요."
+        if g > 0:
+            return "동네·업종 전체가 함께 줄었고, 내 가게는 그보다 덜 줄었어요."
+        return "동네·업종과 같은 정도로 줄었어요."
+    if a < 0:
+        return "같은 기간 동네·업종은 줄었는데 내 가게는 늘었어요."
+    if g > 0:
+        return "동네·업종보다 내 가게가 더 많이 늘었어요."
+    if g < 0:
+        return "내 가게도 늘었지만 동네·업종보다는 덜 늘었어요."
+    return "동네·업종과 같은 정도로 늘었어요."
+
+
 def render_trend(result):
     """동네 흐름만 본 결과(area_trend, reference_only)를 문장으로. 내 가게 숫자는 없다."""
     if result.status != STATUS_REFERENCE_ONLY:
@@ -76,9 +102,12 @@ def render_trend(result):
     if result.export_check is None or not result.export_check.passed:
         return [NOT_EXPORTABLE, *_tail(result)]
     p = result.period
+    a = result.area_change_pct
+    verdict = "늘었어요." if a > 0 else "줄었어요." if a < 0 else "그대로예요."
     return [
+        f"같은 동네·업종 카드 이용액이 {verdict}",
         f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}",
-        f"같은 동네·업종 카드 이용액: 최근 3개월이 직전 3개월보다 {_pct(result.area_change_pct)}%",
+        f"같은 동네·업종 카드 이용액: 최근 {result.span_months}개월이 직전 {result.span_months}개월보다 {_pct(a)}%",
         *_tail(result),
     ]
 
@@ -92,13 +121,18 @@ def render(result):
         sentences.append(REFERENCE_FIRST)
     if result.export_check is not None and result.export_check.passed:
         p = result.period
+        m, a, g = result.my_change_pct, result.area_change_pct, result.gap_pp
+        if m is not None and a is not None:
+            sentences.append(_verdict(m, a, g))
         sentences.append(
             f"비교 기간: 직전 {_ym(p.prior[0])}~{_ym(p.prior[1])}, 최근 {_ym(p.recent[0])}~{_ym(p.recent[1])}"
         )
         sentences.append(
-            f"최근 3개월(내 가게) {_pct(result.my_change_pct)}%, "
-            f"같은 동네·업종 {_pct(result.area_change_pct)}%, 차이 {_pct(result.gap_pp)}%p"
+            f"최근 {result.span_months}개월(내 가게) {_pct(m)}%, "
+            f"같은 동네·업종 {_pct(a)}%, 차이 {_pct(g)}%p"
         )
+        if m is not None and a is not None and (m < 0 or (g is not None and g < 0)):
+            sentences.append(REASON_UNKNOWN)
     else:
         sentences.append(NOT_EXPORTABLE)
     return sentences + _tail(result)

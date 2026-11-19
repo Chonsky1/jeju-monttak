@@ -91,7 +91,7 @@ class AgentApiTest(TestCase):
 
     def test_not_listed_area_ends_as_hold_without_files(self):
         """'목록에 없어요'를 고르면 파일이 없어도 Agent의 보류 안내가 나온다(AREA_DATA_NOT_READY가 아님)."""
-        body = self.post("start", {"sample": "1"}).json()
+        body = self.post("start").json()  # 샘플은 동네가 고정(FIX2)이라 샘플 아닌 시작으로 묻는다
         run_id, step = body["run_id"], body["step"]
         answers = {**FULL, "q_area": step["extra_choice"]["value"]}
         for _ in range(10):
@@ -106,8 +106,7 @@ class AgentApiTest(TestCase):
 
     def test_hold_now_runs_without_file(self):
         """SH-023: 보류가 되는 답을 고르면 바로 ready(hold_now)이고 run은 파일 없이 200 보류."""
-        for qid, value, code in (("q_area", "not_listed", "AREA_BOUNDARY_MISMATCH"),
-                                 ("q_changes", "opened", "STATUS_OR_CHANNEL_CHANGE")):
+        for qid, value, code in (("q_changes", "opened", "STATUS_OR_CHANNEL_CHANGE"),):  # 동네 보류는 샘플에서 못 고름(FIX2)
             run_id, step = self.ask_all({**FULL, qid: value})
             self.assertEqual((step["kind"], step["hold_now"]), ("ready", True))
             response = self.post("run", {"run_id": run_id})

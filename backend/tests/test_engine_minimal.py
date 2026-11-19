@@ -93,7 +93,7 @@ class NormalCase(unittest.TestCase):
         data = run(OWNER_NORMAL).to_dict()
         self.assertEqual(
             set(data),
-            {"status", "period", "my_change_pct", "area_change_pct", "gap_pp",
+            {"status", "period", "span_months", "my_change_pct", "area_change_pct", "gap_pp",
              "hold_reasons", "limits", "sources", "export_check"},
         )
         self.assertEqual(data["period"], {"recent": ["202103", "202105"], "prior": ["202012", "202102"]})

@@ -11,13 +11,14 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 EMPTY, FILLED, HOLD = "empty", "filled", "hold"
-SLOT_NAMES = ("area", "biz_cd", "purpose", "owner_amount_kind", "changes")
+SLOT_NAMES = ("area", "biz_cd", "purpose", "span", "owner_amount_kind", "changes")
 
 # 슬롯 → 묻는 질문 id
 QUESTION_OF = {
     "area": "q_area",
     "biz_cd": "q_biz",
     "purpose": "q_purpose",
+    "span": "q_span",
     "owner_amount_kind": "q_amount_kind",
     "changes": "q_changes",
 }
@@ -26,6 +27,7 @@ DEPENDENTS = {
     "area": (),
     "biz_cd": (),
     "purpose": ("owner_amount_kind", "changes"),
+    "span": (),
     "owner_amount_kind": ("changes",),
     "changes": (),
 }
@@ -97,9 +99,9 @@ def choices_for(question_id, sample_mode, biz_candidates=()):
     """화면에 보여 줄 선택지 [{label, value}]. 쓸 수 없는 도구가 필요한 선택지는 숨긴다(R11)."""
     q = questions()[question_id]
     if question_id == "q_area":
-        return [{"label": a["name"], "value": a["name"]} for a in areas(sample_mode)]
+        return [{"label": a["name"].split(" ", 1)[-1], "value": a["name"], "group": a["city"]} for a in areas(sample_mode)]
     if question_id == "q_biz":
-        return [{"label": b["biz_nm"], "value": b["biz_cd"]} for b in bizs(sample_mode)]
+        return [{"label": b["biz_nm"], "value": b["biz_cd"], "group": b["group"]} for b in bizs(sample_mode)]
     if question_id == "q_biz_pick":
         return [{"label": biz_name(c), "value": c} for c in biz_candidates]
     return [
@@ -125,6 +127,8 @@ def label_of(question_id, value):
 def required_slots(slots):
     """지금 답 기준으로 채워야 하는 슬롯(slots.json의 required / required_if)."""
     needed = ["area", "biz_cd", "purpose"]
+    if slots.get("purpose"):
+        needed.append("span")
     if slots.get("purpose") == "area_vs_me":
         needed.append("owner_amount_kind")
         if slots.get("owner_amount_kind") in ("card", "total"):

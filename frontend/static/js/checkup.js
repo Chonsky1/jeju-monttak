@@ -76,7 +76,7 @@
       el("div", { class: "welcome-actions" },
         btn("내 가게 확인하기", () => startAgent(), "btn-primary"),
         btn("샘플로 해 보기", sampleScreen)),
-      el("p", { class: "welcome-preparation" }, "준비물 · 연속 6개월의 월별 매출 파일(엑셀에서 CSV로 저장한 것)"),
+      el("p", { class: "welcome-preparation" }, "준비물 · 월별 매출 파일(엑셀에서 CSV로 저장한 것) · 3개월 비교면 6개월 치, 12개월 비교면 24개월 치"),
       el("p", { class: "small text-secondary" }, "※ 올린 파일은 끝내기를 누르거나 프로그램을 다시 켜면 지워집니다."),
       // F10(FE-007): 시작 화면에만 둔다. 로그인이 필요한 Django 관리자 화면
       el("p", { class: "small text-end mt-5 mb-0" },
@@ -107,7 +107,7 @@
     };
     show("샘플로 해 보기",
       el("p", {}, "가짜 매출 자료로 진단이 어떻게 흘러가는지 미리 볼 수 있어요. 두 경우 중 하나를 골라 보세요."),
-      el("p", { class: "small text-secondary" }, "질문에서 동네는 '샘플동', 업종은 '샘플업종'을 골라 주세요."),
+      el("p", { class: "small text-secondary" }, "샘플은 동네 '샘플동', 업종 '샘플업종', 비교 기간 3개월로 정해져 있어 그 질문은 건너뛰어요."),
       el("div", { class: "card card-body my-3" },
         el("p", { class: "fw-bold mb-1" }, "정상적으로 비교될 때"),
         el("p", { class: "mb-2" }, "6개월 매출이 모두 있는 예시예요. 내 가게와 동네 흐름을 비교한 결과까지 볼 수 있어요."),
@@ -166,10 +166,11 @@
   }
 
   // ── 2. 되물음 (kind=question) ──
+  const skipped = (x) => st.isSample && ["q_area", "q_biz", "q_span"].includes(x.question_id);  // 샘플은 동네·업종·기간을 묻지 않는다
   function questionScreen(step) {
     showChrome(step.made_by);
     setStep(0);
-    const total = M.questions.filter((x) => x.ask_if(st.answers)).length;
+    const total = M.questions.filter((x) => x.ask_if(st.answers) && !skipped(x)).length;
     const done = st.history.length;
     const meta = M.questions.find((x) => x.question_id === step.question_id) || {};
     const why = step.why || meta.why;
@@ -208,18 +209,46 @@
     continueBtn.disabled = true;
     const choices = el("fieldset", { class: "choice-list", "aria-describedby": "choice-help" },
       el("legend", { class: "visually-hidden" }, step.text));
-    for (const [index, choice] of step.choices.entries()) {
-      const input = el("input", { type: "radio", name: "question-choice", value: choice.value,
-        id: "choice-" + index, class: "choice-radio" });
-      input.addEventListener("change", () => { selected = choice; continueBtn.disabled = false; });
-      const given = st.answers[step.question_id];
-      if ((given && given.value === choice.value) ||
-          (st.prevAnswer && st.prevAnswer.id === step.question_id && st.prevAnswer.value === choice.value)) {
-        input.checked = true; selected = choice; continueBtn.disabled = false;
+    // 선택지에 group이 있으면 큰 묶음(시·큰 분류)을 먼저 고르고, 그 묶음의 선택지만 보여 준다
+    const given = st.answers[step.question_id];
+    const wanted = (given && given.value) ||
+      (st.prevAnswer && st.prevAnswer.id === step.question_id ? st.prevAnswer.value : undefined);
+    const groups = [...new Set(step.choices.map((c) => c.group).filter(Boolean))];
+    const renderChoices = (group, keepWanted) => {
+      choices.querySelectorAll(".choice-option").forEach((n) => n.remove());
+      selected = null; continueBtn.disabled = true;
+      for (const [index, choice] of step.choices.entries()) {
+        if (groups.length && choice.group !== group) continue;
+        const input = el("input", { type: "radio", name: "question-choice", value: choice.value,
+          id: "choice-" + index, class: "choice-radio" });
+        input.addEventListener("change", () => { selected = choice; continueBtn.disabled = false; });
+        if (keepWanted && wanted === choice.value) { input.checked = true; selected = choice; continueBtn.disabled = false; }
+        choices.append(el("label", { class: "choice-option", for: "choice-" + index }, input,
+          el("span", { class: "choice-copy" }, el("span", { class: "choice-title" }, choice.label),
+            choice.description ? el("span", { class: "choice-description" }, choice.description) : null)));
       }
-      choices.append(el("label", { class: "choice-option", for: "choice-" + index }, input,
-        el("span", { class: "choice-copy" }, el("span", { class: "choice-title" }, choice.label),
-          choice.description ? el("span", { class: "choice-description" }, choice.description) : null)));
+    };
+    if (groups.length) {
+      choices.classList.add("grouped");
+      const hint = el("p", { class: "group-hint", role: "status" },
+        step.question_id === "q_area" ? "먼저 시를 골라 주세요." : "먼저 큰 분류를 골라 주세요.");
+      const tabs = el("div", { class: "group-tabs", role: "group", "aria-label": "묶음 고르기" });
+      const open = (group, keepWanted) => {
+        tabs.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.group === group)));
+        hint.hidden = true; choices.hidden = false;
+        renderChoices(group, keepWanted);
+      };
+      for (const group of groups) {
+        const b = btn(group, () => open(group, false), "btn-outline-secondary group-tab");
+        b.dataset.group = group; b.setAttribute("aria-pressed", "false");
+        tabs.append(b);
+      }
+      body.push(tabs, hint);
+      choices.hidden = true;
+      const found = step.choices.find((c) => c.value === wanted);
+      if (found) open(found.group, true);
+    } else {
+      renderChoices(null, true);
     }
     body.push(choices);
     if (step.allow_other) {
@@ -251,7 +280,7 @@
       st.retryNotice = null;
     }
 
-    const asked = M.questions.filter((x) => st.answers[x.question_id] || x.ask_if(st.answers) || x.question_id === step.question_id);
+    const asked = M.questions.filter((x) => x.question_id === step.question_id || (!skipped(x) && (st.answers[x.question_id] || x.ask_if(st.answers))));
     const qList = el("li", { class: "q-list", "aria-label": "질문 진행" }, ...asked.map((x) =>
       el("span", { class: x.question_id === step.question_id ? "now" : st.answers[x.question_id] ? "done" : "" }, x.short)));
     const rail = el("aside", { class: "q-rail", "aria-label": "진행 단계와 사용 안내" },

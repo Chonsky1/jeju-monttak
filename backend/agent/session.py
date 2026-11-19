@@ -158,6 +158,10 @@ def start(concern_type, config, run_id=None):
         text = slots.load("fallback/questions.json")["unsupported_concern"]["text"]
         return session, Step(kind="unsupported", text=text)
     trace.add(session, "start", status="ok")
+    if config.sample_mode:  # 샘플은 샘플동·샘플업종·비교 기간 3개월 고정이라 묻지 않는다
+        for slot, value in (("area", "샘플동"), ("biz_cd", "S00000"), ("span", "3")):
+            session.slots[slot] = value
+            session.slot_state[slot] = slots.FILLED
     return session, _next(session, config)
 
 
@@ -230,7 +234,7 @@ def answer(session, question_id, config, value=None, other_text=None):
             raise ValueError("선택지에 없는 값")
         return session, _next(session, config)
 
-    if not q.get("allow_other"):
+    if question_id not in ("q_area", "q_biz"):  # 화면은 직접 입력 칸을 그리지 않는다(allow_other 거짓, 11/19). 서버 사전 매칭 경로만 남겨 둠
         raise ValueError("기타 입력을 받지 않는 질문")
     found = slots.match("area" if slot == "area" else "biz", other_text, config.sample_mode)
     other_text = None  # 매칭 뒤 버린다
