@@ -6,6 +6,8 @@
 
 제주 AI·빅데이터 활용 AI Agent 개발 챌린지 출품작, 팀 몬딱. 기획서는 [docs/몬딱가게_기획서.pdf](docs/몬딱가게_기획서.pdf)에 있습니다.
 
+제출 문서: [설치·사용 매뉴얼](docs/00_설치_및_사용_매뉴얼.pdf) · [결과 설명자료](docs/01_결과_설명자료.pdf) · [데이터 활용 명세](docs/02_데이터_활용_명세.pdf)
+
 ## 실행
 
 제출 ZIP을 풀고:
@@ -52,7 +54,7 @@ frontend/
   templates/  화면 틀
   static/     CSS·JS·글꼴·Bootstrap (외부 CDN 없음)
 package/    install.bat, run.bat, 제출 묶음 만들기
-docs/       기획서
+docs/       기획서, 제출 문서 PDF
 ```
 
 센터 PC는 서명 없는 확장 모듈(`.pyd`·`.dll`) 실행을 막아서, 실행용 패키지는 순수 Python만 씁니다.
