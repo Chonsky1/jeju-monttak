@@ -10,12 +10,12 @@
 
 ## 실행
 
-제출 ZIP을 풀고:
+제출 ZIP을 풀면 맨 위에 `00_설치_및_사용_매뉴얼.pdf`가 있습니다. 화면 사진으로 순서를 안내합니다.
 
 1. `install.bat` 더블클릭 (처음 한 번, 운영자 비밀번호를 정함)
 2. `run.bat` 더블클릭 → 브라우저가 열립니다(`http://127.0.0.1:8000`, 이 PC 안에서만)
 
-외부 AI를 쓰려면 `app\.env.example`을 `app\.env`로 복사해 `EXTERNAL_AI_API_KEY`와 `EXTERNAL_AI_MODEL`을 채웁니다. 비워 두면 기본 질문으로 진행합니다.
+외부 AI는 Google Gemini API(`gemini-3.1-flash-lite`)를 씁니다. 제출 ZIP의 `app\.env`에는 평가용 키를 넣었고(사용 한도 설정, 평가 뒤 폐기), 레포에는 키가 없습니다. 레포에서 실행할 때는 `.env.example`을 `.env`로 복사해 `EXTERNAL_AI_API_KEY`를 채웁니다. 키가 없거나 인터넷이 막혀도 기본 질문으로 끝까지 진단합니다.
 
 ## 흐름
 
@@ -36,7 +36,7 @@
 |---|---|---|
 | 제주 권역별 카드 소비(BC카드), 2020-01~2026-09 | 제주관광빅데이터플랫폼, 공공누리 제1유형 | 최근 기간 동네·업종 비교 |
 | 카드 매출과 매장수(허브 매쉬업), 2017-01~2021-05 | 제주데이터허브 공개 데이터 | 그 기간 비교 |
-| 업종별 성별 카드 이용 | 제주데이터허브 공개 데이터 | 업종 대응 확인 |
+| 업종별 성별 카드 이용, 2018-01~2025-06 | 제주데이터허브 공개 데이터 | 업종 대응 확인 |
 | 사장님 월별 매출 CSV | 사장님이 직접 올림 | 비교 대상, 끝내면 삭제 |
 
 공개 데이터 원본은 레포에 올리지 않고 제출 ZIP의 `backend/data/raw/`에만 넣습니다.
@@ -79,5 +79,7 @@ py -3.12 -m venv .venv
 .venv\Scripts\python.exe manage.py test backend.tests
 .venv\Scripts\waitress-serve.exe --host=127.0.0.1 --port=8000 backend.web.wsgi:application
 ```
+
+제출 ZIP은 `package\make_package.ps1 -PythonZip <python-3.12.10-embed-amd64.zip> -DataDir <공개 데이터 폴더> -Zip`으로 만듭니다(커밋된 파일만 들어감). 기획 지침, 비교 규칙, 운영진 답변 같은 개발 기록은 `archive/portfolio-docs` 브랜치에 있습니다.
 
 대회 결과물은 제주빅데이터센터에 소속되고, 시상작은 팀명으로 센터에서 제공될 수 있습니다.
